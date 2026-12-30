@@ -1,11 +1,15 @@
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
+
+const TEST_PAYMENT_SECRETS_KEY = crypto.randomBytes(32).toString('base64');
 
 // Ensure real MONGO_URI is never read or used by tests
 delete process.env.MONGO_URI;
 if (!process.env.JWT_SECRET) {
   process.env.JWT_SECRET = 'test-jwt-secret';
 }
+process.env.PAYMENT_SECRETS_KEY = TEST_PAYMENT_SECRETS_KEY;
 
 // Import only src/app.js (never index.js, src/config/db.js, or src/seed/superAdmin.js)
 const app = require('../src/app');
@@ -71,4 +75,5 @@ module.exports = {
   clearDatabase,
   teardownTestDB,
   assertInMemoryConnection,
+  TEST_PAYMENT_SECRETS_KEY,
 };

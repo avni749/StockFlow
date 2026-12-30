@@ -11,6 +11,8 @@ const {
 
 const InventoryState = require('../src/models/InventoryState');
 const InventoryMovement = require('../src/models/InventoryMovement');
+const Tenant = require('../src/models/Tenant');
+const secretService = require('../src/services/secretService');
 
 async function registerAndLogin(businessName, slug, email, password = 'Password123!') {
   const regRes = await request(app)
@@ -28,6 +30,12 @@ async function registerAndLogin(businessName, slug, email, password = 'Password1
     .post('/api/v1/auth/login')
     .send({ email, password });
   assert.equal(loginRes.status, 200);
+
+  await Tenant.findByIdAndUpdate(loginRes.body.tenantId, {
+    razorpayKeyId: 'rzp_test_core',
+    razorpayKeySecretEncrypted: secretService.encryptSecret('core_test_secret'),
+    razorpayWebhookSecretEncrypted: secretService.encryptSecret('core_webhook_secret'),
+  });
 
   return {
     token: loginRes.body.token,

@@ -12,7 +12,10 @@ import {
   ShieldAlert,
   RotateCcw,
   KeyRound,
-  ChevronDown
+  ChevronDown,
+  CreditCard,
+  Copy,
+  Check
 } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -29,6 +32,17 @@ export default function SettingsHome() {
   // Dialog States
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [suspendTarget, setSuspendTarget] = useState(null);
+
+  // Razorpay Payment Settings States (BUSINESS_ADMIN only)
+  const [rzpKeyId, setRzpKeyId] = useState('');
+  const [rzpKeySecret, setRzpKeySecret] = useState('');
+  const [rzpWebhookSecret, setRzpWebhookSecret] = useState('');
+  const [rzpMeta, setRzpMeta] = useState({ keySecretSet: false, webhookSecretSet: false, webhookUrl: '' });
+  const [rzpSaving, setRzpSaving] = useState(false);
+  const [rzpTesting, setRzpTesting] = useState(false);
+  const [rzpMessage, setRzpMessage] = useState(null);
+  const [rzpError, setRzpError] = useState(null);
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
 
   const fetchStaff = async () => {
     if (!isAdmin) return;
@@ -49,6 +63,86 @@ export default function SettingsHome() {
   useEffect(() => {
     fetchStaff();
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const fetchRazorpaySettings = async () => {
+      try {
+        const res = await apiFetch('/business/payments/razorpay');
+        if (!res.ok) return;
+        const data = await res.json();
+        setRzpKeyId(data.keyId || '');
+        setRzpMeta({
+          keySecretSet: Boolean(data.keySecretSet),
+          webhookSecretSet: Boolean(data.webhookSecretSet),
+          webhookUrl: data.webhookUrl || ''
+        });
+      } catch {
+        // Ignore initial load error
+      }
+    };
+    fetchRazorpaySettings();
+  }, [isAdmin]);
+
+  const handleSaveRazorpay = async (e) => {
+    e.preventDefault();
+    setRzpError(null);
+    setRzpMessage(null);
+    try {
+      setRzpSaving(true);
+      const res = await apiFetch('/business/payments/razorpay', {
+        method: 'PUT',
+        body: JSON.stringify({
+          keyId: rzpKeyId,
+          keySecret: rzpKeySecret,
+          webhookSecret: rzpWebhookSecret
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to save Razorpay settings');
+
+      setRzpKeyId(data.keyId || '');
+      setRzpKeySecret('');
+      setRzpWebhookSecret('');
+      setRzpMeta({
+        keySecretSet: Boolean(data.keySecretSet),
+        webhookSecretSet: Boolean(data.webhookSecretSet),
+        webhookUrl: data.webhookUrl || ''
+      });
+      setRzpMessage('Razorpay test credentials saved.');
+    } catch (err) {
+      setRzpError(err.message);
+    } finally {
+      setRzpSaving(false);
+    }
+  };
+
+  const handleTestRazorpay = async () => {
+    setRzpError(null);
+    setRzpMessage(null);
+    try {
+      setRzpTesting(true);
+      const res = await apiFetch('/business/payments/razorpay/test', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Razorpay test connection failed');
+      setRzpMessage(data.message || 'Razorpay test connection succeeded.');
+    } catch (err) {
+      setRzpError(err.message);
+    } finally {
+      setRzpTesting(false);
+    }
+  };
+
+  const handleCopyWebhook = async () => {
+    if (!rzpMeta.webhookUrl) return;
+    try {
+      await navigator.clipboard.writeText(rzpMeta.webhookUrl);
+      setCopiedWebhook(true);
+      setTimeout(() => setCopiedWebhook(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   const handleConfirmSuspend = async () => {
     if (!suspendTarget) return;
@@ -290,6 +384,120 @@ export default function SettingsHome() {
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {/* SECTION 2.5: PAYMENTS (BUSINESS_ADMIN only) */}
+      {isAdmin && (
+        <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="card-header" style={{ marginBottom: 0, paddingBottom: '12px', borderBottom: '1px solid var(--border-color)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div className="kpi-icon-wrap" style={{ width: '32px', height: '32px' }}>
+                <CreditCard size={16} />
+              </div>
+              <div>
+                <h3 className="card-title" style={{ color: 'var(--text-primary)', textTransform: 'none', fontSize: '15px' }}>Payments (Razorpay)</h3>
+                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Connect your Razorpay test account for storefront checkout</span>
+              </div>
+            </div>
+            <Badge status="WARNING">Test mode</Badge>
+          </div>
+
+          {rzpError && (
+            <div style={{ backgroundColor: 'var(--danger-bg)', border: '1px solid var(--danger-border)', padding: '12px 16px', borderRadius: 'var(--radius-sm)', color: 'var(--danger)', fontSize: '13px' }}>
+              {rzpError}
+            </div>
+          )}
+
+          {rzpMessage && (
+            <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.4)', padding: '12px 16px', borderRadius: 'var(--radius-sm)', color: 'var(--success, #10B981)', fontSize: '13px' }}>
+              {rzpMessage}
+            </div>
+          )}
+
+          <p className="text-xs" style={{ color: 'var(--text-secondary)', margin: 0 }}>
+            Saved secrets are never shown. Both secrets must be entered again whenever you save changes.
+          </p>
+
+          <form onSubmit={handleSaveRazorpay} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div>
+              <label className="text-xs" style={{ display: 'block', marginBottom: '6px', color: 'var(--text-secondary)' }}>
+                Razorpay Key ID (must start with rzp_test_)
+              </label>
+              <input
+                type="text"
+                className="input"
+                placeholder="rzp_test_..."
+                value={rzpKeyId}
+                onChange={(e) => setRzpKeyId(e.target.value)}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+              <div>
+                <label className="text-xs" style={{ display: 'block', marginBottom: '6px', color: 'var(--text-secondary)' }}>
+                  Key Secret {rzpMeta.keySecretSet ? '(Saved)' : '(Not set)'}
+                </label>
+                <input
+                  type="password"
+                  className="input"
+                  placeholder={rzpMeta.keySecretSet ? 'Enter key secret again to update' : 'Enter key secret'}
+                  value={rzpKeySecret}
+                  onChange={(e) => setRzpKeySecret(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-xs" style={{ display: 'block', marginBottom: '6px', color: 'var(--text-secondary)' }}>
+                  Webhook Secret {rzpMeta.webhookSecretSet ? '(Saved)' : '(Not set)'}
+                </label>
+                <input
+                  type="password"
+                  className="input"
+                  placeholder={rzpMeta.webhookSecretSet ? 'Enter webhook secret again to update' : 'Enter webhook secret'}
+                  value={rzpWebhookSecret}
+                  onChange={(e) => setRzpWebhookSecret(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            {rzpMeta.webhookUrl && (
+              <div>
+                <label className="text-xs" style={{ display: 'block', marginBottom: '6px', color: 'var(--text-secondary)' }}>
+                  Webhook URL
+                </label>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    className="input mono text-xs"
+                    value={rzpMeta.webhookUrl}
+                    readOnly
+                    style={{ flex: 1 }}
+                  />
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyWebhook}>
+                    {copiedWebhook ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy</>}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={rzpSaving}>
+                {rzpSaving ? 'Saving...' : 'Save'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={rzpTesting || !rzpKeyId || !rzpMeta.keySecretSet}
+                onClick={handleTestRazorpay}
+              >
+                {rzpTesting ? 'Testing...' : 'Test connection'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

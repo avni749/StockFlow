@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const Tenant = require('../models/Tenant');
 const PaymentTransaction = require('../models/PaymentTransaction');
 const paymentService = require('../services/paymentService');
+const secretService = require('../services/secretService');
 
 const razorpayWebhook = async (req, res, next) => {
   try {
@@ -27,7 +28,7 @@ const razorpayWebhook = async (req, res, next) => {
     }
 
     const tenant = await Tenant.findById(tx.tenantId);
-    if (!tenant || !tenant.razorpayWebhookSecret) {
+    if (!tenant || !tenant.razorpayWebhookSecretEncrypted) {
       return res.status(400).json({ message: 'Tenant or webhook secret missing' });
     }
 
@@ -36,11 +37,12 @@ const razorpayWebhook = async (req, res, next) => {
       return res.status(400).json({ message: 'Missing signature' });
     }
 
-    const expectedSignature = crypto.createHmac('sha256', tenant.razorpayWebhookSecret)
+    const webhookSecret = secretService.decryptSecret(tenant.razorpayWebhookSecretEncrypted);
+    const expectedSignature = crypto.createHmac('sha256', webhookSecret)
       .update(req.rawBody || JSON.stringify(req.body))
       .digest('hex');
 
-    if (expectedSignature !== signature) {
+    if (!secretService.safeCompareHex(expectedSignature, signature)) {
       return res.status(400).json({ message: 'Invalid signature' });
     }
 

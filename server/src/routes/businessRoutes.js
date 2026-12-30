@@ -1,5 +1,6 @@
 const express = require('express');
 const { getStaffList, createStaff, getStaff, updateStaff, suspendStaff, reactivateStaff } = require('../controllers/businessController');
+const { getRazorpaySettings, updateRazorpaySettings, testRazorpayConnection } = require('../controllers/businessPaymentController');
 const { protect, authorize } = require('../middlewares/authMiddleware');
 const { ROLES } = require('../constants');
 
@@ -18,5 +19,11 @@ router.route('/staff/:userId')
 
 router.patch('/staff/:userId/suspend', suspendStaff);
 router.patch('/staff/:userId/reactivate', reactivateStaff);
+
+router.route('/payments/razorpay')
+  .get(getRazorpaySettings)
+  .put(updateRazorpaySettings);
+
+router.post('/payments/razorpay/test', testRazorpayConnection);
 
 module.exports = router;

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useOutletContext } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { apiFetch } from '../../api/apiClient';
 import { CreditCard, Lock } from 'lucide-react';
@@ -46,6 +46,8 @@ function clearSavedPendingOrder(slug) {
 export default function StorefrontCheckout() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const { storefront } = useOutletContext() || {};
+  const paymentsDisabled = storefront && storefront.paymentsEnabled === false;
   const { cart, getCartTotal, clearCart } = useCart();
 
   const [customer, setCustomer] = useState({
@@ -124,7 +126,7 @@ export default function StorefrontCheckout() {
 
   const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
-    if (paymentLocked) return;
+    if (paymentLocked || paymentsDisabled) return;
 
     setError(null);
 
@@ -321,6 +323,12 @@ export default function StorefrontCheckout() {
         <h1 style={{ fontSize: '32px', fontWeight: '700', letterSpacing: '-1px' }}>Checkout</h1>
       </div>
 
+      {paymentsDisabled && (
+        <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--error-color)', padding: '16px', borderRadius: '8px', color: 'var(--error-color)' }}>
+          This store is not accepting payments yet
+        </div>
+      )}
+
       {error && (
         <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--error-color)', padding: '16px', borderRadius: '8px', color: 'var(--error-color)' }}>
           {error}
@@ -384,8 +392,8 @@ export default function StorefrontCheckout() {
 
           <button 
             type="submit" 
-            disabled={processing || paymentLocked}
-            style={{ width: '100%', padding: '16px', backgroundColor: 'var(--accent-lime)', color: 'var(--bg-primary)', borderRadius: '8px', fontWeight: '700', border: 'none', cursor: (processing || paymentLocked) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '16px', opacity: (processing || paymentLocked) ? 0.7 : 1 }}
+            disabled={processing || paymentLocked || paymentsDisabled}
+            style={{ width: '100%', padding: '16px', backgroundColor: 'var(--accent-lime)', color: 'var(--bg-primary)', borderRadius: '8px', fontWeight: '700', border: 'none', cursor: (processing || paymentLocked || paymentsDisabled) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '16px', opacity: (processing || paymentLocked || paymentsDisabled) ? 0.7 : 1 }}
           >
             {processing ? 'Processing...' : (
               <>

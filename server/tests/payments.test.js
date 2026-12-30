@@ -17,6 +17,7 @@ const PaymentTransaction = require('../src/models/PaymentTransaction');
 const InventoryState = require('../src/models/InventoryState');
 const InventoryMovement = require('../src/models/InventoryMovement');
 const { processExpiredReservations } = require('../src/services/schedulerService');
+const secretService = require('../src/services/secretService');
 
 const KEY_SECRET = 'test_razorpay_key_secret';
 const WEBHOOK_SECRET = 'test_razorpay_webhook_secret';
@@ -56,8 +57,8 @@ async function setupStoreWithStock(slug, quantity) {
 
   await Tenant.findByIdAndUpdate(tenantId, {
     razorpayKeyId: 'rzp_test_123',
-    razorpayKeySecret: KEY_SECRET,
-    razorpayWebhookSecret: WEBHOOK_SECRET,
+    razorpayKeySecretEncrypted: secretService.encryptSecret(KEY_SECRET),
+    razorpayWebhookSecretEncrypted: secretService.encryptSecret(WEBHOOK_SECRET),
   });
 
   const supplierRes = await request(app)

@@ -4,6 +4,8 @@ const Product = require('../models/Product');
 const Order = require('../models/Order');
 const stockService = require('../services/stockService');
 const paymentService = require('../services/paymentService');
+const secretService = require('../services/secretService');
+const razorpayClient = require('../services/razorpayClient');
 
 const getStorefront = async (req, res, next) => {
   try {
@@ -12,7 +14,14 @@ const getStorefront = async (req, res, next) => {
       res.status(404);
       throw new Error('Storefront not found');
     }
-    res.json({ storefront: { id: tenant._id, name: tenant.name, slug: tenant.slug } });
+    res.json({
+      storefront: {
+        id: tenant._id,
+        name: tenant.name,
+        slug: tenant.slug,
+        paymentsEnabled: secretService.isPaymentsConfigured(tenant)
+      }
+    });
   } catch (error) {
     next(error);
   }
@@ -97,6 +106,12 @@ const createOrder = async (req, res, next) => {
         throw err;
       }
 
+      if (!secretService.isPaymentsConfigured(tenant)) {
+        const err = new Error('Payments are not configured for this store');
+        err.statusCode = 400;
+        throw err;
+      }
+
       let totalAmount = 0;
       const orderItems = [];
       const reserveItems = [];
@@ -178,7 +193,6 @@ const createOrder = async (req, res, next) => {
 
 
 const crypto = require('crypto');
-const Razorpay = require('razorpay');
 const PaymentTransaction = require('../models/PaymentTransaction');
 
 const cancelOrder = async (req, res, next) => {
@@ -191,6 +205,12 @@ const cancelOrder = async (req, res, next) => {
       if (!tenant) {
         const err = new Error('Storefront not found');
         err.statusCode = 404;
+        throw err;
+      }
+
+      if (!secretService.isPaymentsConfigured(tenant)) {
+        const err = new Error('Payments are not configured for this store');
+        err.statusCode = 400;
         throw err;
       }
 
@@ -245,7 +265,7 @@ const createPayment = async (req, res, next) => {
       throw new Error('Storefront not found');
     }
 
-    if (!tenant.razorpayKeyId || !tenant.razorpayKeySecret) {
+    if (!secretService.isPaymentsConfigured(tenant)) {
       res.status(400);
       throw new Error('Razorpay is not configured for this business');
     }
@@ -272,16 +292,19 @@ const createPayment = async (req, res, next) => {
     if (existingTx) {
       razorpayOrderId = existingTx.razorpayOrderId;
     } else {
-      const rzp = new Razorpay({
-        key_id: tenant.razorpayKeyId,
-        key_secret: tenant.razorpayKeySecret
-      });
+      const keySecret = secretService.decryptSecret(tenant.razorpayKeySecretEncrypted);
+      const rzp = razorpayClient.createClient(tenant.razorpayKeyId, keySecret);
 
-      const rzpOrder = await rzp.orders.create({
-        amount: Math.round(order.totalAmount * 100), // convert to paise
-        currency: 'INR',
-        receipt: order._id.toString()
-      });
+      let rzpOrder;
+      try {
+        rzpOrder = await rzp.orders.create({
+          amount: Math.round(order.totalAmount * 100), // convert to paise
+          currency: 'INR',
+          receipt: order._id.toString()
+        });
+      } catch {
+        return res.status(502).json({ message: 'Could not start the payment. Please try again.' });
+      }
 
       razorpayOrderId = rzpOrder.id;
 
@@ -321,11 +344,17 @@ const verifyPayment = async (req, res, next) => {
       throw new Error('Missing payment verification details');
     }
 
-    const expectedSignature = crypto.createHmac('sha256', tenant.razorpayKeySecret)
+    if (!secretService.isPaymentsConfigured(tenant)) {
+      res.status(400);
+      throw new Error('Razorpay is not configured for this business');
+    }
+
+    const keySecret = secretService.decryptSecret(tenant.razorpayKeySecretEncrypted);
+    const expectedSignature = crypto.createHmac('sha256', keySecret)
       .update(razorpay_order_id + '|' + razorpay_payment_id)
       .digest('hex');
 
-    if (expectedSignature !== razorpay_signature) {
+    if (!secretService.safeCompareHex(expectedSignature, razorpay_signature)) {
       res.status(400);
       throw new Error('Invalid payment signature');
     }

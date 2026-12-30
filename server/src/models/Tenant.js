@@ -29,10 +29,10 @@ const tenantSchema = new mongoose.Schema(
     razorpayKeyId: {
       type: String,
     },
-    razorpayKeySecret: {
+    razorpayKeySecretEncrypted: {
       type: String,
     },
-    razorpayWebhookSecret: {
+    razorpayWebhookSecretEncrypted: {
       type: String,
     }
   },
