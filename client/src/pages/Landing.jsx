@@ -147,9 +147,9 @@ export default function Landing() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>Good morning, Operations.</div>
-                  <div className="text-xs">Live inventory and orders overview.</div>
+                  <div className="text-xs">Example dashboard preview (sample data).</div>
                 </div>
-                <span className="badge badge-neutral text-xs">TENANT-PROD-01</span>
+                <span className="badge badge-neutral text-xs">EXAMPLE DATA</span>
               </div>
 
               {/* KPI Strip */}
@@ -223,7 +223,7 @@ export default function Landing() {
               Built for warehouse operational discipline.
             </h2>
             <p className="body-text" style={{ maxWidth: '520px', margin: '6px auto 0' }}>
-              Everything your team needs to track inventory from supplier dock to customer delivery.
+              Everything your team needs to track inventory from supplier receipt to customer order.
             </p>
           </div>
 
@@ -273,7 +273,7 @@ export default function Landing() {
                 Immutable Movement Audit Trail
               </h3>
               <p className="body-text">
-                Every stock shift—from restocks and manual reconciliations to order dispatches—records an unalterable audit log with timestamps and operators.
+                Every stock change—from purchase receipts to order reservations, sales, and releases—records an unalterable movement log with timestamps.
               </p>
             </div>
 
@@ -297,7 +297,7 @@ export default function Landing() {
                 Turnover Velocity & Reports
               </h3>
               <p className="body-text">
-                Analyze fast-moving vs slow-moving inventory, gross sales margins, and top-performing SKUs inside a clear business intelligence view.
+                Analyze fast-moving vs slow-moving inventory, gross revenue, and top-performing SKUs inside a clear business intelligence view.
               </p>
             </div>
 
@@ -338,7 +338,7 @@ export default function Landing() {
                 <h3 style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)', textTransform: 'none' }}>Procure & Restock</h3>
               </div>
               <p className="body-text">
-                Generate purchase orders for suppliers. Receive deliveries into stock with 1-click receiving and automated valuation updates.
+                Generate purchase orders for suppliers. Receive deliveries into stock with 1-click receiving.
               </p>
             </div>
 

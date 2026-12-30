@@ -4,21 +4,27 @@ const Product = require('../models/Product');
 const Supplier = require('../models/Supplier');
 const stockService = require('../services/stockService');
 
-const mapPurchase = (p) => ({
-  id: p._id,
-  supplierId: p.supplierId,
-  status: p.status,
-  items: p.items.map(i => ({
-    id: i._id,
-    productId: i.productId,
-    quantity: i.quantity,
-    purchasePrice: i.purchasePrice
-  })),
-  purchaseDate: p.purchaseDate,
-  tenantId: p.tenantId,
-  createdAt: p.createdAt,
-  updatedAt: p.updatedAt
-});
+const mapPurchase = (p) => {
+  const totalCost = Math.round(
+    p.items.reduce((sum, i) => sum + i.quantity * i.purchasePrice, 0) * 100
+  ) / 100;
+  return {
+    id: p._id,
+    supplierId: p.supplierId,
+    status: p.status,
+    items: p.items.map(i => ({
+      id: i._id,
+      productId: i.productId,
+      quantity: i.quantity,
+      purchasePrice: i.purchasePrice
+    })),
+    totalCost,
+    purchaseDate: p.purchaseDate,
+    tenantId: p.tenantId,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt
+  };
+};
 
 const getPurchases = async (req, res, next) => {
   try {

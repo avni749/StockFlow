@@ -41,8 +41,8 @@ npm run dev
 - `JWT_SECRET` — Secret for signing auth JWTs
 - `JWT_EXPIRES_IN` — JWT lifetime (e.g. `1d`)
 - `PAYMENT_SECRETS_KEY` — 32-byte base64 key for AES-256-GCM encryption of Razorpay secrets
-- `PUBLIC_API_URL` — Public base URL of the API (used to build the Razorpay webhook URL behind proxies)
-- `CLIENT_URL` — Comma-separated allowed CORS origins for the frontend
+- `PUBLIC_API_URL` — Public base URL of the backend API (for example `https://<backend-url>`). Used to build the Razorpay webhook URL (`<PUBLIC_API_URL>/api/v1/webhooks/razorpay`) behind proxies like Render.
+- `CLIENT_URL` — Comma-separated allowed CORS origins for the frontend (for example `https://<frontend-url>`). Requests from unlisted origins do not receive CORS headers. Outside production, `http://localhost:5173` is also allowed.
 - `SUPER_ADMIN_NAME`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` — Credentials for `src/seed/superAdmin.js`
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` — Optional SMTP settings for low-stock alert emails
 
@@ -59,7 +59,22 @@ npm run build
 ```
 
 ## Deployment
-`render.yaml` defines the `stockflow-backend` web service (`rootDir: server`, `npm install`, `node index.js`) with `NODE_ENV=production` and `sync: false` placeholders for secrets and URLs.
+
+### Backend (Render)
+`render.yaml` defines the `stockflow-backend` web service (`rootDir: server`, `npm install`, `node index.js`) with `NODE_ENV=production` and `sync: false` placeholders for secrets and URLs. Set `PUBLIC_API_URL` to your Render backend URL and `CLIENT_URL` to your Vercel frontend URL.
+
+### Frontend (Vercel)
+Deploy the `client/` directory as a Vite project on Vercel:
+- **Root Directory:** `client`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Environment Variable:** `VITE_API_URL=https://<backend-url>/api/v1`
+
+### Razorpay Webhook Setup (Test Mode)
+1. In your business **Settings → Payments (Razorpay)** card, copy the **Webhook URL** (`<PUBLIC_API_URL>/api/v1/webhooks/razorpay`).
+2. In the Razorpay Test Dashboard, create a webhook with that URL and your chosen webhook secret, and subscribe to these two events:
+   - `payment.captured`
+   - `payment.failed`
 
 ## Known Limits
 - Payments work in **Razorpay test mode only** (`rzp_test_...`).

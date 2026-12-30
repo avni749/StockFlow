@@ -274,7 +274,7 @@ export default function OrderList() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           <Badge status={order.status} />
                           {order.paymentNeedsReview && (
-                            <Badge status="WARNING">Needs review</Badge>
+                            <Badge variant="warning">Needs review</Badge>
                           )}
                         </div>
                       </td>

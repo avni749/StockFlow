@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 const defaultSkip = () => process.env.NODE_ENV === 'test';
 

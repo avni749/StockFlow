@@ -95,7 +95,7 @@ export default function OrderDetails() {
             <h1 className="page-title">Order #{order._id.slice(-6).toUpperCase()}</h1>
             <Badge status={order.status} />
             {order.paymentNeedsReview && (
-              <Badge status="WARNING">Needs review</Badge>
+              <Badge variant="warning">Needs review</Badge>
             )}
           </div>
           <div className="text-xs" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', color: 'var(--text-muted)' }}>

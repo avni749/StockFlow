@@ -400,7 +400,7 @@ export default function SettingsHome() {
                 <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Connect your Razorpay test account for storefront checkout</span>
               </div>
             </div>
-            <Badge status="WARNING">Test mode</Badge>
+            <Badge variant="warning">Test mode</Badge>
           </div>
 
           {rzpError && (
