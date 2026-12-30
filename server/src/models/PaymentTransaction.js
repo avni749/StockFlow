@@ -16,8 +16,11 @@ const paymentTransactionSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // For idempotency and resolving webhooks safely
-paymentTransactionSchema.index({ razorpayOrderId: 1 });
+paymentTransactionSchema.index({ razorpayOrderId: 1 }, { unique: true });
 paymentTransactionSchema.index({ razorpayPaymentId: 1 });
-paymentTransactionSchema.index({ orderId: 1 });
+paymentTransactionSchema.index(
+  { orderId: 1 },
+  { unique: true, partialFilterExpression: { status: 'CREATED' } }
+);
 
 module.exports = mongoose.model('PaymentTransaction', paymentTransactionSchema);

@@ -25,9 +25,21 @@ const createStaff = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       res.status(400);
-      throw new Error('Please provide all required fields');
+      throw new Error('Please provide all required fields as valid strings');
+    }
+
+    if (password.length < 8) {
+      res.status(400);
+      throw new Error('Password must be at least 8 characters');
     }
 
     const userExists = await User.findOne({ email });
@@ -73,16 +85,27 @@ const updateStaff = async (req, res, next) => {
       throw new Error('Staff not found');
     }
 
-    if (name) user.name = name;
-    if (email) {
-      if (email !== user.email) {
-        const emailTaken = await User.findOne({ email });
+    if (name !== undefined) {
+      if (typeof name !== 'string' || !name.trim()) {
+        res.status(400);
+        throw new Error('Name must be a non-empty string');
+      }
+      user.name = name.trim();
+    }
+    if (email !== undefined) {
+      if (typeof email !== 'string' || !email.trim()) {
+        res.status(400);
+        throw new Error('Email must be a non-empty string');
+      }
+      const trimmedEmail = email.trim();
+      if (trimmedEmail !== user.email) {
+        const emailTaken = await User.findOne({ email: trimmedEmail });
         if (emailTaken) {
           res.status(400);
           throw new Error('Email already taken');
         }
       }
-      user.email = email;
+      user.email = trimmedEmail;
     }
 
     await user.save();

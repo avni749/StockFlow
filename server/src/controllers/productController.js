@@ -33,6 +33,11 @@ const createProduct = async (req, res, next) => {
       throw new Error('Please provide name, SKU, and sellingPrice');
     }
 
+    if (typeof sellingPrice !== 'number' || !Number.isFinite(sellingPrice) || sellingPrice < 0) {
+      res.status(400);
+      throw new Error('sellingPrice must be a number of 0 or more');
+    }
+
     const product = await Product.create({
       name,
       SKU,
@@ -80,7 +85,13 @@ const updateProduct = async (req, res, next) => {
 
     if (name) product.name = name;
     if (SKU) product.SKU = SKU;
-    if (sellingPrice !== undefined) product.sellingPrice = sellingPrice;
+    if (sellingPrice !== undefined) {
+      if (typeof sellingPrice !== 'number' || !Number.isFinite(sellingPrice) || sellingPrice < 0) {
+        res.status(400);
+        throw new Error('sellingPrice must be a number of 0 or more');
+      }
+      product.sellingPrice = sellingPrice;
+    }
     if (description !== undefined) product.description = description;
     if (category !== undefined) product.category = category;
     if (image !== undefined) product.image = image;

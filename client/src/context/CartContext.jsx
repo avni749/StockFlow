@@ -2,13 +2,25 @@ import { createContext, useContext, useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 
 const CartContext = createContext();
+const MAX_ITEM_QUANTITY = 20;
+
+function clampQuantity(qty) {
+  const num = Math.floor(Number(qty));
+  if (!Number.isFinite(num) || num < 1) return 1;
+  return Math.min(num, MAX_ITEM_QUANTITY);
+}
 
 export function CartProvider({ children }) {
   const { slug } = useParams();
   const [cart, setCart] = useState(() => {
     try {
       const stored = localStorage.getItem(`cart_${slug}`);
-      return stored ? JSON.parse(stored) : [];
+      const parsed = stored ? JSON.parse(stored) : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(item => ({
+        ...item,
+        quantity: clampQuantity(item.quantity)
+      }));
     } catch (e) {
       return [];
     }
@@ -24,11 +36,11 @@ export function CartProvider({ children }) {
       if (existing) {
         return prev.map(item => 
           item.product.id === product.id 
-            ? { ...item, quantity: item.quantity + quantity }
+            ? { ...item, quantity: clampQuantity(item.quantity + quantity) }
             : item
         );
       }
-      return [...prev, { product, quantity }];
+      return [...prev, { product, quantity: clampQuantity(quantity) }];
     });
   };
 
@@ -41,8 +53,9 @@ export function CartProvider({ children }) {
       removeFromCart(productId);
       return;
     }
+    const clamped = clampQuantity(quantity);
     setCart((prev) => prev.map(item => 
-      item.product.id === productId ? { ...item, quantity } : item
+      item.product.id === productId ? { ...item, quantity: clamped } : item
     ));
   };
 

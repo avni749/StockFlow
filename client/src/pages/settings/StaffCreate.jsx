@@ -121,11 +121,11 @@ export default function StaffCreate() {
               id="staff-password"
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={password}
               onChange={e => setPassword(e.target.value)}
               className="form-control"
-              placeholder="Minimum 6 characters"
+              placeholder="Minimum 8 characters"
             />
           </div>
 

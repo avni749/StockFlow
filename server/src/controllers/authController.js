@@ -1,7 +1,29 @@
+const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const Tenant = require('../models/Tenant');
 const User = require('../models/User');
 const { ROLES } = require('../constants');
+
+const RESERVED_SLUGS = new Set([
+  'login',
+  'register',
+  'dashboard',
+  'products',
+  'suppliers',
+  'inventory',
+  'purchases',
+  'inventory-movements',
+  'orders',
+  'analytics',
+  'settings',
+  'admin',
+  'assets',
+  'store',
+  'storefront',
+  'api',
+]);
+
+const SLUG_REGEX = /^[a-z0-9-]{3,40}$/;
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -10,53 +32,90 @@ const generateToken = (id) => {
 };
 
 const registerBusiness = async (req, res, next) => {
+  const session = await mongoose.startSession();
   try {
     const { businessName, slug, name, email, password } = req.body;
 
-    if (!businessName || !slug || !name || !email || !password) {
+    if (
+      typeof businessName !== 'string' ||
+      typeof slug !== 'string' ||
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !businessName.trim() ||
+      !slug.trim() ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       res.status(400);
-      throw new Error('Please provide all required fields');
+      throw new Error('Please provide all required fields as valid strings');
     }
 
-    const tenantExists = await Tenant.findOne({ slug });
-    if (tenantExists) {
+    const trimmedSlug = slug.trim();
+    if (!SLUG_REGEX.test(trimmedSlug) || RESERVED_SLUGS.has(trimmedSlug)) {
       res.status(400);
-      throw new Error('Tenant slug already exists');
+      throw new Error('Slug must be 3-40 lowercase letters, numbers, or hyphens and not a reserved word');
     }
 
-    const userExists = await User.findOne({ email });
-    if (userExists) {
+    if (password.length < 8) {
       res.status(400);
-      throw new Error('Email already registered');
+      throw new Error('Password must be at least 8 characters');
     }
 
-    // Create business tenant
-    const tenant = await Tenant.create({
-      name: businessName,
-      slug,
-    });
+    let created = null;
 
-    // Create initial business admin
-    const user = await User.create({
-      name,
-      email,
-      password,
-      role: ROLES.BUSINESS_ADMIN,
-      tenantId: tenant._id,
+    await session.withTransaction(async () => {
+      const tenantExists = await Tenant.findOne({ slug: trimmedSlug }).session(session);
+      if (tenantExists) {
+        const err = new Error('Tenant slug already exists');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const userExists = await User.findOne({ email: email.trim() }).session(session);
+      if (userExists) {
+        const err = new Error('Email already registered');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const [tenant] = await Tenant.create(
+        [{ name: businessName.trim(), slug: trimmedSlug }],
+        { session }
+      );
+
+      const [user] = await User.create(
+        [{
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          role: ROLES.BUSINESS_ADMIN,
+          tenantId: tenant._id,
+        }],
+        { session }
+      );
+
+      created = { tenant, user };
     });
 
     res.status(201).json({
       message: 'Business registered successfully',
-      tenantId: tenant._id,
+      tenantId: created.tenant._id,
       user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
+        _id: created.user._id,
+        name: created.user.name,
+        email: created.user.email,
+        role: created.user.role,
       },
     });
   } catch (error) {
+    if (error.statusCode) {
+      res.status(error.statusCode);
+    }
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -64,12 +123,17 @@ const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !email.trim() ||
+      !password
+    ) {
       res.status(400);
       throw new Error('Please provide email and password');
     }
 
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email: email.trim() }).select('+password');
     if (!user) {
       res.status(401);
       throw new Error('Invalid email or password');

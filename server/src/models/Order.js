@@ -20,4 +20,7 @@ const orderSchema = new mongoose.Schema({
   accessTokenHash: { type: String, select: false }
 }, { timestamps: true });
 
+orderSchema.index({ status: 1, expiresAt: 1 });
+orderSchema.index({ tenantId: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Order', orderSchema);

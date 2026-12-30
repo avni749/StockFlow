@@ -128,7 +128,7 @@ export default function Register() {
                 placeholder="acme-supply"
               />
               <span className="text-xs" style={{ marginTop: '2px' }}>
-                Unique tenant identifier (letters, numbers, hyphens).
+                3–40 lowercase letters, numbers, or hyphens. Reserved app names are not allowed.
               </span>
             </div>
             
@@ -167,8 +167,8 @@ export default function Register() {
                 value={formData.password} 
                 onChange={handleChange} 
                 required 
-                placeholder="At least 6 characters"
-                minLength={6}
+                placeholder="At least 8 characters"
+                minLength={8}
               />
             </div>
 

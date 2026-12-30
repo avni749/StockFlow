@@ -1,8 +1,8 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const { errorHandler, notFound } = require('./middlewares/errorMiddleware');
 const authRoutes = require('./routes/authRoutes');
-const testRoutes = require('./routes/testRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const businessRoutes = require('./routes/businessRoutes');
 const productRoutes = require('./routes/productRoutes');
@@ -17,8 +17,37 @@ const inventoryRoutes = require('./routes/inventoryRoutes');
 
 const app = express();
 
-app.use(cors());
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
+app.use(helmet());
+
+function getAllowedOrigins() {
+  const configured = (process.env.CLIENT_URL || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (process.env.NODE_ENV !== 'production' && !configured.includes('http://localhost:5173')) {
+    configured.push('http://localhost:5173');
+  }
+  return configured;
+}
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const allowed = getAllowedOrigins();
+    if (allowed.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Order-Token'],
+}));
+
 app.use(express.json({
+  limit: '100kb',
   verify: (req, res, buf) => {
     req.rawBody = buf;
   }
@@ -37,7 +66,6 @@ app.use('/api/v1/business/inventory', inventoryRoutes);
 app.use('/api/v1/business/insights', insightsRoutes);
 app.use('/api/v1/business/orders', orderRoutes);
 app.use('/api/v1/business', businessRoutes);
-app.use('/api/v1/test', testRoutes); // TEMPORARY ROUTE
 
 // Root Health/Status Endpoint
 app.get('/', (req, res) => {

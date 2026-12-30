@@ -40,4 +40,6 @@ const productSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+productSchema.index({ tenantId: 1, SKU: 1 }, { unique: true });
+
 module.exports = mongoose.model('Product', productSchema);

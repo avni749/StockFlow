@@ -72,7 +72,16 @@ const createOrder = async (req, res, next) => {
   try {
     const { customerName, customerEmail, customerPhone, deliveryAddress, items } = req.body;
 
-    if (!customerName || !customerEmail || !customerPhone || !deliveryAddress) {
+    if (
+      typeof customerName !== 'string' ||
+      typeof customerEmail !== 'string' ||
+      typeof customerPhone !== 'string' ||
+      typeof deliveryAddress !== 'string' ||
+      !customerName.trim() ||
+      !customerEmail.trim() ||
+      !customerPhone.trim() ||
+      !deliveryAddress.trim()
+    ) {
       res.status(400);
       throw new Error('Missing required customer details');
     }
@@ -85,16 +94,35 @@ const createOrder = async (req, res, next) => {
     // Merge duplicate productIds to prevent InventoryState read/overwrite race conditions
     const mergedItemsMap = new Map();
     for (const item of items) {
-      if (!item.productId || !item.quantity || item.quantity <= 0) {
+      if (
+        !item.productId ||
+        typeof item.quantity !== 'number' ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > 20
+      ) {
         res.status(400);
-        throw new Error('Invalid item data');
+        throw new Error('Invalid item data: quantity must be a whole number from 1 to 20');
       }
       mergedItemsMap.set(
-        item.productId,
-        (mergedItemsMap.get(item.productId) || 0) + item.quantity
+        String(item.productId),
+        (mergedItemsMap.get(String(item.productId)) || 0) + item.quantity
       );
     }
+
     const uniqueItems = Array.from(mergedItemsMap.entries()).map(([productId, quantity]) => ({ productId, quantity }));
+    if (uniqueItems.length > 20) {
+      res.status(400);
+      throw new Error('Order cannot contain more than 20 products');
+    }
+    for (const item of uniqueItems) {
+      if (item.quantity > 20) {
+        res.status(400);
+        throw new Error('Quantity per product cannot exceed 20');
+      }
+    }
+
+    const normalizedEmail = customerEmail.trim().toLowerCase();
 
     let createdOrder = null;
 
@@ -108,6 +136,19 @@ const createOrder = async (req, res, next) => {
 
       if (!secretService.isPaymentsConfigured(tenant)) {
         const err = new Error('Payments are not configured for this store');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const pendingOrderCount = await Order.countDocuments({
+        tenantId: tenant._id,
+        customerEmail: normalizedEmail,
+        status: 'PENDING_PAYMENT',
+        expiresAt: { $gt: new Date() }
+      }).session(session);
+
+      if (pendingOrderCount >= 3) {
+        const err = new Error('Too many pending orders for this email');
         err.statusCode = 400;
         throw err;
       }
@@ -152,10 +193,10 @@ const createOrder = async (req, res, next) => {
       const order = await Order.create([{
         _id: orderId,
         tenantId: tenant._id,
-        customerName,
-        customerEmail,
-        customerPhone,
-        deliveryAddress,
+        customerName: customerName.trim(),
+        customerEmail: normalizedEmail,
+        customerPhone: customerPhone.trim(),
+        deliveryAddress: deliveryAddress.trim(),
         items: orderItems,
         totalAmount,
         status: 'PENDING_PAYMENT',
@@ -386,14 +427,32 @@ const createPayment = async (req, res, next) => {
 
       razorpayOrderId = rzpOrder.id;
 
-      await PaymentTransaction.create({
-        tenantId: tenant._id,
-        orderId: order._id,
-        razorpayOrderId: rzpOrder.id,
-        amount: order.totalAmount,
-        currency: 'INR',
-        status: 'CREATED'
-      });
+      try {
+        await PaymentTransaction.create({
+          tenantId: tenant._id,
+          orderId: order._id,
+          razorpayOrderId: rzpOrder.id,
+          amount: order.totalAmount,
+          currency: 'INR',
+          status: 'CREATED'
+        });
+      } catch (err) {
+        if (err && err.code === 11000 && (err.keyPattern?.orderId || err.keyValue?.orderId)) {
+          const existingCreated = await PaymentTransaction.findOne({ orderId: order._id, status: 'CREATED' });
+          if (existingCreated) {
+            razorpayOrderId = existingCreated.razorpayOrderId;
+          } else {
+            const freshOrder = await Order.findById(order._id);
+            if (!freshOrder || freshOrder.status !== 'PENDING_PAYMENT') {
+              res.status(400);
+              throw new Error('Order is not eligible for payment');
+            }
+            throw err;
+          }
+        } else {
+          throw err;
+        }
+      }
     }
 
     res.json({

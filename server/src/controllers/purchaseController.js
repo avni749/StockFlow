@@ -64,7 +64,15 @@ const createPurchase = async (req, res, next) => {
 
     // Validate products
     for (const item of items) {
-      if (!item.productId || !item.quantity || item.quantity <= 0 || item.purchasePrice === undefined || item.purchasePrice < 0) {
+      if (
+        !item.productId ||
+        typeof item.quantity !== 'number' ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        typeof item.purchasePrice !== 'number' ||
+        !Number.isFinite(item.purchasePrice) ||
+        item.purchasePrice < 0
+      ) {
         res.status(400);
         throw new Error('Invalid item data');
       }
@@ -117,6 +125,18 @@ const updatePurchase = async (req, res, next) => {
 
     if (items && Array.isArray(items) && items.length > 0) {
       for (const item of items) {
+        if (
+          !item.productId ||
+          typeof item.quantity !== 'number' ||
+          !Number.isInteger(item.quantity) ||
+          item.quantity < 1 ||
+          typeof item.purchasePrice !== 'number' ||
+          !Number.isFinite(item.purchasePrice) ||
+          item.purchasePrice < 0
+        ) {
+          res.status(400);
+          throw new Error('Invalid item data');
+        }
         const product = await Product.findOne({ _id: item.productId, tenantId: req.user.tenantId });
         if (!product || product.status === 'INACTIVE') {
           res.status(400);

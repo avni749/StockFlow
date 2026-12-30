@@ -19,3 +19,5 @@ services:
         sync: false
       - key: PUBLIC_API_URL
         sync: false
+      - key: CLIENT_URL
+        sync: false
