@@ -1,12 +1,12 @@
 const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const InventoryState = require('../models/InventoryState');
-const InventoryMovement = require('../models/InventoryMovement');
 const Tenant = require('../models/Tenant');
 const Product = require('../models/Product');
 const User = require('../models/User');
 const Alert = require('../models/Alert');
 const emailService = require('./emailService');
+const stockService = require('./stockService');
 
 const processLowStockAlerts = async () => {
   try {
@@ -74,55 +74,25 @@ const processExpiredReservations = async () => {
     for (const order of expiredOrders) {
       const session = await mongoose.startSession();
       try {
-        session.startTransaction();
+        await session.withTransaction(async () => {
+          // Use findOneAndUpdate with status condition to handle concurrency safely
+          const updatedOrder = await Order.findOneAndUpdate(
+            { _id: order._id, status: 'PENDING_PAYMENT' },
+            { status: 'EXPIRED' },
+            { session, returnDocument: 'after' }
+          );
 
-        // Use findOneAndUpdate with status condition to handle concurrency safely
-        const updatedOrder = await Order.findOneAndUpdate(
-          { _id: order._id, status: 'PENDING_PAYMENT' },
-          { status: 'EXPIRED' },
-          { session, returnDocument: 'after' }
-        );
-
-        // If updatedOrder is null, another process already expired/paid/cancelled it
-        if (!updatedOrder) {
-          await session.abortTransaction();
-          session.endSession();
-          continue;
-        }
-
-        const movements = [];
-        for (const item of order.items) {
-          const invState = await InventoryState.findOne({ 
-            tenantId: order.tenantId, 
-            productId: item.productId 
-          }).session(session);
-
-          if (invState) {
-            const releaseQty = Math.min(invState.reserved, item.quantity);
-            invState.reserved -= releaseQty;
-            invState.available += releaseQty;
-            await invState.save({ session });
+          // If updatedOrder is null, another process already expired/paid/cancelled it
+          if (!updatedOrder) {
+            return;
           }
 
-          movements.push({
-            tenantId: order.tenantId,
-            productId: item.productId,
-            quantity: item.quantity,
-            type: 'ORDER_RELEASED',
-            reference: order._id
-          });
-        }
-
-        if (movements.length > 0) {
-          await InventoryMovement.insertMany(movements, { session });
-        }
-
-        await session.commitTransaction();
-        session.endSession();
+          await stockService.release(order.tenantId, updatedOrder.items, updatedOrder._id, session);
+        });
       } catch (err) {
-        await session.abortTransaction();
-        session.endSession();
         console.error(`[Scheduler Error] Failed to process expiry for order ${order._id}:`, err.message);
+      } finally {
+        await session.endSession();
       }
     }
   } catch (err) {

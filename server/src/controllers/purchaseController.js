@@ -2,8 +2,7 @@ const mongoose = require('mongoose');
 const PurchaseRecord = require('../models/PurchaseRecord');
 const Product = require('../models/Product');
 const Supplier = require('../models/Supplier');
-const InventoryState = require('../models/InventoryState');
-const InventoryMovement = require('../models/InventoryMovement');
+const stockService = require('../services/stockService');
 
 const mapPurchase = (p) => ({
   id: p._id,
@@ -137,61 +136,47 @@ const updatePurchase = async (req, res, next) => {
 const receivePurchase = async (req, res, next) => {
   const session = await mongoose.startSession();
   try {
-    session.startTransaction();
+    let receivedPurchase = null;
 
-    const purchase = await PurchaseRecord.findOne({ _id: req.params.purchaseId, tenantId: req.user.tenantId }).session(session);
-    
-    if (!purchase) {
-      res.status(404);
-      throw new Error('Purchase not found');
-    }
-    
-    if (purchase.status === 'RECEIVED') {
-      res.status(400);
-      throw new Error('Purchase has already been received');
-    }
+    await session.withTransaction(async () => {
+      const purchase = await PurchaseRecord.findOne({ _id: req.params.purchaseId, tenantId: req.user.tenantId }).session(session);
 
-    purchase.status = 'RECEIVED';
-    await purchase.save({ session });
-
-    for (const item of purchase.items) {
-      const product = await Product.findOne({ _id: item.productId, tenantId: req.user.tenantId }).session(session);
-      if (!product) {
-        res.status(400);
-        throw new Error(`Product ${item.productId} not found during receive`);
+      if (!purchase) {
+        const err = new Error('Purchase not found');
+        err.statusCode = 404;
+        throw err;
       }
 
-      let state = await InventoryState.findOne({ tenantId: req.user.tenantId, productId: item.productId }).session(session);
-      if (!state) {
-        state = new InventoryState({
-          tenantId: req.user.tenantId,
-          productId: item.productId,
-          available: item.quantity,
-          reserved: 0,
-          sold: 0
-        });
-      } else {
-        state.available += item.quantity;
+      if (purchase.status === 'RECEIVED') {
+        const err = new Error('Purchase has already been received');
+        err.statusCode = 400;
+        throw err;
       }
-      await state.save({ session });
 
-      await InventoryMovement.create([{
-        tenantId: req.user.tenantId,
-        productId: item.productId,
-        quantity: item.quantity,
-        type: 'PURCHASE_RECEIVED',
-        reference: purchase._id
-      }], { session });
-    }
+      purchase.status = 'RECEIVED';
+      await purchase.save({ session });
 
-    await session.commitTransaction();
-    session.endSession();
+      for (const item of purchase.items) {
+        const product = await Product.findOne({ _id: item.productId, tenantId: req.user.tenantId }).session(session);
+        if (!product) {
+          const err = new Error(`Product ${item.productId} not found during receive`);
+          err.statusCode = 400;
+          throw err;
+        }
+      }
 
-    res.json({ purchase: mapPurchase(purchase) });
+      await stockService.receive(req.user.tenantId, purchase.items, purchase._id, session);
+      receivedPurchase = purchase;
+    });
+
+    res.json({ purchase: mapPurchase(receivedPurchase) });
   } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
+    if (error.statusCode) {
+      res.status(error.statusCode);
+    }
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 

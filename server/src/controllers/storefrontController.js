@@ -2,8 +2,8 @@ const mongoose = require('mongoose');
 const Tenant = require('../models/Tenant');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
-const InventoryState = require('../models/InventoryState');
-const InventoryMovement = require('../models/InventoryMovement');
+const stockService = require('../services/stockService');
+const paymentService = require('../services/paymentService');
 
 const getStorefront = async (req, res, next) => {
   try {
@@ -61,14 +61,6 @@ const getProduct = async (req, res, next) => {
 const createOrder = async (req, res, next) => {
   const session = await mongoose.startSession();
   try {
-    session.startTransaction();
-
-    const tenant = await Tenant.findOne({ slug: req.params.slug, status: 'ACTIVE' }).session(session);
-    if (!tenant) {
-      res.status(404);
-      throw new Error('Storefront not found');
-    }
-
     const { customerName, customerEmail, customerPhone, deliveryAddress, items } = req.body;
 
     if (!customerName || !customerEmail || !customerPhone || !deliveryAddress) {
@@ -95,97 +87,91 @@ const createOrder = async (req, res, next) => {
     }
     const uniqueItems = Array.from(mergedItemsMap.entries()).map(([productId, quantity]) => ({ productId, quantity }));
 
-    let totalAmount = 0;
-    const orderItems = [];
-    const movements = [];
-    const inventoryUpdates = [];
+    let createdOrder = null;
 
-    for (const item of uniqueItems) {
-      const product = await Product.findOne({ _id: item.productId, tenantId: tenant._id, status: 'ACTIVE' }).session(session);
-      if (!product) {
-        res.status(404);
-        throw new Error(`Product ${item.productId} not found or inactive`);
+    await session.withTransaction(async () => {
+      const tenant = await Tenant.findOne({ slug: req.params.slug, status: 'ACTIVE' }).session(session);
+      if (!tenant) {
+        const err = new Error('Storefront not found');
+        err.statusCode = 404;
+        throw err;
       }
 
-      let invState = await InventoryState.findOne({ tenantId: tenant._id, productId: item.productId }).session(session);
-      if (!invState || invState.available < item.quantity) {
-        res.status(400);
-        throw new Error(`Insufficient stock for product ${product.name}`);
+      let totalAmount = 0;
+      const orderItems = [];
+      const reserveItems = [];
+
+      for (const item of uniqueItems) {
+        const product = await Product.findOne({ _id: item.productId, tenantId: tenant._id, status: 'ACTIVE' }).session(session);
+        if (!product) {
+          const err = new Error(`Product ${item.productId} not found or inactive`);
+          err.statusCode = 404;
+          throw err;
+        }
+
+        orderItems.push({
+          productId: product._id,
+          quantity: item.quantity,
+          sellingPrice: product.sellingPrice
+        });
+
+        reserveItems.push({
+          productId: product._id,
+          quantity: item.quantity,
+          productName: product.name
+        });
+
+        totalAmount += (product.sellingPrice * item.quantity);
       }
 
-      // Decrement available, increment reserved
-      invState.available -= item.quantity;
-      invState.reserved += item.quantity;
-      inventoryUpdates.push(invState);
+      const orderId = new mongoose.Types.ObjectId();
+      await stockService.reserve(tenant._id, reserveItems, orderId, session);
 
-      orderItems.push({
-        productId: product._id,
-        quantity: item.quantity,
-        sellingPrice: product.sellingPrice
-      });
+      // Determine expiry
+      const duration = tenant.reservationDurationMinutes || 15;
+      const expiresAt = new Date(Date.now() + duration * 60000);
 
-      totalAmount += (product.sellingPrice * item.quantity);
-
-      movements.push({
+      const order = await Order.create([{
+        _id: orderId,
         tenantId: tenant._id,
-        productId: product._id,
-        quantity: item.quantity,
-        type: 'ORDER_RESERVED'
-      });
-    }
+        customerName,
+        customerEmail,
+        customerPhone,
+        deliveryAddress,
+        items: orderItems,
+        totalAmount,
+        status: 'PENDING_PAYMENT',
+        orderSource: 'STOREFRONT',
+        expiresAt
+      }], { session });
 
-    // Save states
-    for (const state of inventoryUpdates) {
-      await state.save({ session });
-    }
-
-    // Determine expiry
-    const duration = tenant.reservationDurationMinutes || 15;
-    const expiresAt = new Date(Date.now() + duration * 60000);
-
-    const order = await Order.create([{
-      tenantId: tenant._id,
-      customerName,
-      customerEmail,
-      customerPhone,
-      deliveryAddress,
-      items: orderItems,
-      totalAmount,
-      status: 'PENDING_PAYMENT',
-      orderSource: 'STOREFRONT',
-      expiresAt
-    }], { session });
-
-    // Link movements to order
-    for (let m of movements) {
-      m.reference = order[0]._id;
-    }
-    await InventoryMovement.insertMany(movements, { session });
-
-    await session.commitTransaction();
-    session.endSession();
+      createdOrder = order[0];
+    });
 
     res.status(201).json({
       order: {
-        id: order[0]._id,
-        customerName: order[0].customerName,
-        customerEmail: order[0].customerEmail,
-        customerPhone: order[0].customerPhone,
-        deliveryAddress: order[0].deliveryAddress,
-        items: order[0].items.map(i => ({
+        id: createdOrder._id,
+        customerName: createdOrder.customerName,
+        customerEmail: createdOrder.customerEmail,
+        customerPhone: createdOrder.customerPhone,
+        deliveryAddress: createdOrder.deliveryAddress,
+        items: createdOrder.items.map(i => ({
           productId: i.productId, quantity: i.quantity, sellingPrice: i.sellingPrice
         })),
-        totalAmount: order[0].totalAmount,
-        status: order[0].status,
-        expiresAt: order[0].expiresAt,
-        orderSource: order[0].orderSource,
-        createdAt: order[0].createdAt
+        totalAmount: createdOrder.totalAmount,
+        status: createdOrder.status,
+        expiresAt: createdOrder.expiresAt,
+        orderSource: createdOrder.orderSource,
+        createdAt: createdOrder.createdAt
       }
     });
   } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
+    if (error.statusCode) {
+      res.status(error.statusCode);
+    }
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -198,65 +184,56 @@ const PaymentTransaction = require('../models/PaymentTransaction');
 const cancelOrder = async (req, res, next) => {
   const session = await mongoose.startSession();
   try {
-    session.startTransaction();
+    let result = null;
 
-    const tenant = await Tenant.findOne({ slug: req.params.slug, status: 'ACTIVE' }).session(session);
-    if (!tenant) {
-      res.status(404);
-      throw new Error('Storefront not found');
-    }
-
-    const order = await Order.findOne({ _id: req.params.orderId, tenantId: tenant._id }).session(session);
-    if (!order) {
-      res.status(404);
-      throw new Error('Order not found');
-    }
-
-    if (order.status === 'CANCELLED') {
-      await session.abortTransaction();
-      session.endSession();
-      return res.json({ message: 'Order already cancelled', orderId: order._id });
-    }
-
-    if (order.status !== 'PENDING_PAYMENT') {
-      res.status(400);
-      throw new Error('Only PENDING_PAYMENT orders can be cancelled');
-    }
-
-    order.status = 'CANCELLED';
-    await order.save({ session });
-
-    const movements = [];
-    for (const item of order.items) {
-      const invState = await InventoryState.findOne({ tenantId: tenant._id, productId: item.productId }).session(session);
-      if (invState) {
-        const releaseQty = Math.min(invState.reserved, item.quantity);
-        invState.reserved -= releaseQty;
-        invState.available += releaseQty;
-        await invState.save({ session });
+    await session.withTransaction(async () => {
+      const tenant = await Tenant.findOne({ slug: req.params.slug, status: 'ACTIVE' }).session(session);
+      if (!tenant) {
+        const err = new Error('Storefront not found');
+        err.statusCode = 404;
+        throw err;
       }
 
-      movements.push({
-        tenantId: tenant._id,
-        productId: item.productId,
-        quantity: item.quantity,
-        type: 'ORDER_RELEASED',
-        reference: order._id
-      });
+      const order = await Order.findOne({ _id: req.params.orderId, tenantId: tenant._id }).session(session);
+      if (!order) {
+        const err = new Error('Order not found');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      if (order.status === 'CANCELLED') {
+        result = { alreadyCancelled: true, orderId: order._id };
+        return;
+      }
+
+      const cancelledOrder = await Order.findOneAndUpdate(
+        { _id: req.params.orderId, tenantId: tenant._id, status: 'PENDING_PAYMENT' },
+        { status: 'CANCELLED' },
+        { session, returnDocument: 'after' }
+      );
+
+      if (!cancelledOrder) {
+        const err = new Error('Only PENDING_PAYMENT orders can be cancelled');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      await stockService.release(tenant._id, cancelledOrder.items, cancelledOrder._id, session);
+      result = { alreadyCancelled: false, orderId: cancelledOrder._id };
+    });
+
+    if (result.alreadyCancelled) {
+      return res.json({ message: 'Order already cancelled', orderId: result.orderId });
     }
 
-    if (movements.length > 0) {
-      await InventoryMovement.insertMany(movements, { session });
-    }
-
-    await session.commitTransaction();
-    session.endSession();
-
-    res.json({ message: 'Order cancelled successfully', orderId: order._id, status: 'CANCELLED' });
+    res.json({ message: 'Order cancelled successfully', orderId: result.orderId, status: 'CANCELLED' });
   } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
+    if (error.statusCode) {
+      res.status(error.statusCode);
+    }
     next(error);
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -331,11 +308,8 @@ const createPayment = async (req, res, next) => {
 };
 
 const verifyPayment = async (req, res, next) => {
-  const session = await mongoose.startSession();
   try {
-    session.startTransaction();
-
-    const tenant = await Tenant.findOne({ slug: req.params.slug, status: 'ACTIVE' }).session(session);
+    const tenant = await Tenant.findOne({ slug: req.params.slug, status: 'ACTIVE' });
     if (!tenant) {
       res.status(404);
       throw new Error('Storefront not found');
@@ -356,71 +330,30 @@ const verifyPayment = async (req, res, next) => {
       throw new Error('Invalid payment signature');
     }
 
-    const tx = await PaymentTransaction.findOne({ razorpayOrderId: razorpay_order_id, tenantId: tenant._id }).session(session);
-    if (!tx) {
+    const result = await paymentService.applySuccessfulPayment({
+      tenantId: tenant._id,
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      eventType: 'PAYMENT_VERIFIED',
+      lateEventType: 'PAYMENT_RECEIVED_LATE_OR_INVALID',
+      payload: req.body
+    });
+
+    if (result.notFound) {
       res.status(404);
       throw new Error('Payment transaction not found');
     }
 
-    if (tx.status === 'SUCCESS' || tx.status === 'MANUAL_RESOLUTION') {
-      await session.abortTransaction();
-      session.endSession();
-      return res.json({ message: 'Payment already processed', status: tx.status });
+    if (result.alreadyProcessed) {
+      return res.json({ message: 'Payment already processed', status: result.status });
     }
 
-    const order = await Order.findOne({ _id: tx.orderId, tenantId: tenant._id }).session(session);
-    
-    // Check if late or cancelled
-    if (!order || order.status !== 'PENDING_PAYMENT' || Date.now() > order.expiresAt.getTime()) {
-      tx.status = 'MANUAL_RESOLUTION';
-      tx.razorpayPaymentId = razorpay_payment_id;
-      tx.events.push({ eventType: 'PAYMENT_RECEIVED_LATE_OR_INVALID', payload: req.body });
-      await tx.save({ session });
-
-      await session.commitTransaction();
-      session.endSession();
+    if (result.manualResolution) {
       return res.json({ message: 'Payment received but requires manual resolution (late or invalid order state)', status: 'MANUAL_RESOLUTION' });
     }
 
-    // Valid and timely payment
-    order.status = 'PAID';
-    await order.save({ session });
-
-    tx.status = 'SUCCESS';
-    tx.razorpayPaymentId = razorpay_payment_id;
-    tx.events.push({ eventType: 'PAYMENT_VERIFIED', payload: req.body });
-    await tx.save({ session });
-
-    const movements = [];
-    for (const item of order.items) {
-      const invState = await InventoryState.findOne({ tenantId: tenant._id, productId: item.productId }).session(session);
-      if (invState) {
-        const consumeQty = Math.min(invState.reserved, item.quantity);
-        invState.reserved -= consumeQty;
-        invState.sold += item.quantity;
-        await invState.save({ session });
-      }
-
-      movements.push({
-        tenantId: tenant._id,
-        productId: item.productId,
-        quantity: item.quantity,
-        type: 'ORDER_SOLD',
-        reference: order._id
-      });
-    }
-
-    if (movements.length > 0) {
-      await InventoryMovement.insertMany(movements, { session });
-    }
-
-    await session.commitTransaction();
-    session.endSession();
-
-    res.json({ message: 'Payment successful', orderId: order._id, status: 'PAID' });
+    res.json({ message: 'Payment successful', orderId: result.orderId, status: 'PAID' });
   } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
     next(error);
   }
 };
