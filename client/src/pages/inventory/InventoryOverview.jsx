@@ -75,11 +75,11 @@ export default function InventoryOverview() {
         p.category?.toLowerCase().includes(searchTerm.toLowerCase());
 
       const available = item.available || 0;
-      const threshold = p.lowStockThreshold !== null && p.lowStockThreshold !== undefined ? p.lowStockThreshold : 5;
+      const threshold = p.lowStockThreshold !== null && p.lowStockThreshold !== undefined ? Number(p.lowStockThreshold) : null;
       
       let status = 'IN_STOCK';
       if (available === 0) status = 'OUT_OF_STOCK';
-      else if (available < threshold) status = 'LOW_STOCK';
+      else if (threshold !== null && available < threshold) status = 'LOW_STOCK';
 
       const matchesStatus = stockStatusFilter === 'ALL' || status === stockStatusFilter;
 
@@ -292,9 +292,9 @@ export default function InventoryOverview() {
                   const p = item.product || {};
                   const available = Number(item.available || 0);
                   const reserved = Number(item.reserved || 0);
-                  const threshold = p.lowStockThreshold !== null && p.lowStockThreshold !== undefined ? Number(p.lowStockThreshold) : 5;
+                  const threshold = p.lowStockThreshold !== null && p.lowStockThreshold !== undefined ? Number(p.lowStockThreshold) : null;
 
-                  const statusKey = available === 0 ? 'OUT_OF_STOCK' : available < threshold ? 'LOW_STOCK' : 'IN_STOCK';
+                  const statusKey = available === 0 ? 'OUT_OF_STOCK' : (threshold !== null && available < threshold) ? 'LOW_STOCK' : 'IN_STOCK';
 
                   return (
                     <tr key={item._id || p._id || p.id}>
@@ -329,7 +329,7 @@ export default function InventoryOverview() {
                       <td style={{ textAlign: 'right' }} className="td-mono">
                         <span style={{
                           fontWeight: '600',
-                          color: available === 0 ? 'var(--danger)' : available < threshold ? 'var(--warning)' : 'var(--text-primary)'
+                          color: available === 0 ? 'var(--danger)' : (threshold !== null && available < threshold) ? 'var(--warning)' : 'var(--text-primary)'
                         }}>
                           {available.toLocaleString()}
                         </span>
@@ -341,7 +341,7 @@ export default function InventoryOverview() {
                       </td>
                       <td style={{ textAlign: 'right' }} className="td-mono">
                         <span style={{ color: 'var(--text-secondary)' }}>
-                          {threshold.toLocaleString()}
+                          {threshold !== null ? threshold.toLocaleString() : '—'}
                         </span>
                       </td>
                       <td>

@@ -209,7 +209,7 @@ export default function ProductCreate() {
                 type="number"
                 min="0"
                 name="lowStockThreshold"
-                placeholder="Leave blank to use organization default (5)"
+                placeholder="Leave blank to use organization default (10)"
                 value={formData.lowStockThreshold}
                 onChange={handleChange}
                 className="form-control mono"

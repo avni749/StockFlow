@@ -305,7 +305,7 @@ export default function ProductList() {
                     </td>
                     <td style={{ textAlign: 'right' }} className="td-mono">
                       <span style={{ color: 'var(--text-secondary)' }}>
-                        {p.lowStockThreshold !== null && p.lowStockThreshold !== undefined ? p.lowStockThreshold : 5}
+                        {p.effectiveLowStockThreshold ?? '—'}
                       </span>
                     </td>
                     <td>

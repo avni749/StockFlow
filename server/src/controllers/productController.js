@@ -1,6 +1,12 @@
 const Product = require('../models/Product');
+const Tenant = require('../models/Tenant');
 
-const mapProduct = (p) => ({
+const getTenantDefaultThreshold = async (tenantId) => {
+  const tenant = await Tenant.findById(tenantId).select('businessWideDefaultLowStockThreshold');
+  return tenant?.businessWideDefaultLowStockThreshold ?? 10;
+};
+
+const mapProduct = (p, defaultThreshold = 10) => ({
   id: p._id,
   name: p.name,
   SKU: p.SKU,
@@ -9,6 +15,7 @@ const mapProduct = (p) => ({
   category: p.category,
   image: p.image,
   lowStockThreshold: p.lowStockThreshold,
+  effectiveLowStockThreshold: p.lowStockThreshold ?? defaultThreshold,
   status: p.status,
   tenantId: p.tenantId,
   createdAt: p.createdAt,
@@ -17,8 +24,11 @@ const mapProduct = (p) => ({
 
 const getProducts = async (req, res, next) => {
   try {
-    const products = await Product.find({ tenantId: req.user.tenantId });
-    res.json({ products: products.map(mapProduct) });
+    const [defaultThreshold, products] = await Promise.all([
+      getTenantDefaultThreshold(req.user.tenantId),
+      Product.find({ tenantId: req.user.tenantId })
+    ]);
+    res.json({ products: products.map(p => mapProduct(p, defaultThreshold)) });
   } catch (error) {
     next(error);
   }
@@ -49,7 +59,8 @@ const createProduct = async (req, res, next) => {
       tenantId: req.user.tenantId,
     });
 
-    res.status(201).json({ product: mapProduct(product) });
+    const defaultThreshold = await getTenantDefaultThreshold(req.user.tenantId);
+    res.status(201).json({ product: mapProduct(product, defaultThreshold) });
   } catch (error) {
     next(error);
   }
@@ -62,7 +73,8 @@ const getProduct = async (req, res, next) => {
       res.status(404);
       throw new Error('Product not found');
     }
-    res.json({ product: mapProduct(product) });
+    const defaultThreshold = await getTenantDefaultThreshold(req.user.tenantId);
+    res.json({ product: mapProduct(product, defaultThreshold) });
   } catch (error) {
     next(error);
   }
@@ -98,7 +110,8 @@ const updateProduct = async (req, res, next) => {
     if (lowStockThreshold !== undefined) product.lowStockThreshold = lowStockThreshold;
 
     await product.save();
-    res.json({ product: mapProduct(product) });
+    const defaultThreshold = await getTenantDefaultThreshold(req.user.tenantId);
+    res.json({ product: mapProduct(product, defaultThreshold) });
   } catch (error) {
     next(error);
   }
@@ -115,7 +128,8 @@ const deactivateProduct = async (req, res, next) => {
     product.status = 'INACTIVE';
     await product.save();
     
-    res.json({ product: mapProduct(product) });
+    const defaultThreshold = await getTenantDefaultThreshold(req.user.tenantId);
+    res.json({ product: mapProduct(product, defaultThreshold) });
   } catch (error) {
     next(error);
   }
