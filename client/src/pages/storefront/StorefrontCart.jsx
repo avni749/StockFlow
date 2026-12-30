@@ -54,7 +54,7 @@ export default function StorefrontCart() {
                     <p style={{ fontSize: '12px', color: 'var(--text-secondary)', fontFamily: '"IBM Plex Mono", monospace' }}>SKU: {item.product.SKU}</p>
                   </div>
                   <span style={{ fontFamily: '"IBM Plex Mono", monospace', fontWeight: '600', color: 'var(--accent-lime)' }}>
-                    ${(item.product.sellingPrice * item.quantity).toFixed(2)}
+                    ₹{(item.product.sellingPrice * item.quantity).toFixed(2)}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -87,7 +87,7 @@ export default function StorefrontCart() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
               <span>Subtotal</span>
-              <span style={{ fontFamily: '"IBM Plex Mono", monospace' }}>${getCartTotal().toFixed(2)}</span>
+              <span style={{ fontFamily: '"IBM Plex Mono", monospace' }}>₹{getCartTotal().toFixed(2)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
               <span>Shipping</span>
@@ -95,7 +95,7 @@ export default function StorefrontCart() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '16px', borderTop: '1px solid var(--border-color)', fontWeight: '700', fontSize: '18px' }}>
               <span>Total</span>
-              <span style={{ fontFamily: '"IBM Plex Mono", monospace', color: 'var(--accent-lime)' }}>${getCartTotal().toFixed(2)}</span>
+              <span style={{ fontFamily: '"IBM Plex Mono", monospace', color: 'var(--accent-lime)' }}>₹{getCartTotal().toFixed(2)}</span>
             </div>
           </div>
           <button 

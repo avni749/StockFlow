@@ -83,7 +83,7 @@ export default function StorefrontCatalog() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                   <h3 style={{ fontSize: '18px', fontWeight: '600', margin: 0, lineHeight: 1.2 }}>{product.name}</h3>
                   <span style={{ fontFamily: '"IBM Plex Mono", monospace', fontWeight: '700', fontSize: '18px', color: 'var(--accent-lime)' }}>
-                    ${product.sellingPrice.toFixed(2)}
+                    ₹{product.sellingPrice.toFixed(2)}
                   </span>
                 </div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '12px', fontFamily: '"IBM Plex Mono", monospace', marginBottom: '12px' }}>SKU: {product.SKU}</p>

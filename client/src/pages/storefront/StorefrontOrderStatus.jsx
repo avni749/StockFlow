@@ -95,7 +95,7 @@ export default function StorefrontOrderStatus() {
               {order.items.map(item => (
                 <div key={item._id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px' }}>
                   <span>{item.quantity}x {item.productId?.name || 'Product'}</span>
-                  <span style={{ fontFamily: '"IBM Plex Mono", monospace' }}>${(item.priceSnapshot * item.quantity).toFixed(2)}</span>
+                  <span style={{ fontFamily: '"IBM Plex Mono", monospace' }}>₹{(item.priceSnapshot * item.quantity).toFixed(2)}</span>
                 </div>
               ))}
             </div>
@@ -103,7 +103,7 @@ export default function StorefrontOrderStatus() {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '16px', borderTop: '1px solid var(--border-color)', fontWeight: '700', fontSize: '18px' }}>
             <span>Total Paid</span>
-            <span style={{ fontFamily: '"IBM Plex Mono", monospace', color: 'var(--accent-lime)' }}>${order.totalAmount.toFixed(2)}</span>
+            <span style={{ fontFamily: '"IBM Plex Mono", monospace', color: 'var(--accent-lime)' }}>₹{order.totalAmount.toFixed(2)}</span>
           </div>
         </div>
       </div>

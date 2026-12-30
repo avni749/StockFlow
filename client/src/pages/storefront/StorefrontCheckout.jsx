@@ -1,14 +1,53 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { apiFetch } from '../../api/apiClient';
 import { CreditCard, Lock } from 'lucide-react';
 
+function getPendingOrderKey(slug) {
+  return `pending_order_${slug}`;
+}
+
+function getSavedPendingOrder(slug) {
+  try {
+    const raw = sessionStorage.getItem(getPendingOrderKey(slug));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.orderId || !parsed.expiresAt) return null;
+    return {
+      orderId: parsed.orderId,
+      expiresAt: parsed.expiresAt,
+      needsReview: Boolean(parsed.needsReview)
+    };
+  } catch {
+    return null;
+  }
+}
+
+function savePendingOrder(slug, orderId, expiresAt, needsReview = false) {
+  try {
+    sessionStorage.setItem(
+      getPendingOrderKey(slug),
+      JSON.stringify({ orderId, expiresAt, needsReview })
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearSavedPendingOrder(slug) {
+  try {
+    sessionStorage.removeItem(getPendingOrderKey(slug));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export default function StorefrontCheckout() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { cart, getCartTotal, clearCart } = useCart();
-  
+
   const [customer, setCustomer] = useState({
     name: '',
     email: '',
@@ -22,6 +61,11 @@ export default function StorefrontCheckout() {
 
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState(null);
+  const [manualResolutionNotice, setManualResolutionNotice] = useState(null);
+  const [paymentLocked, setPaymentLocked] = useState(false);
+
+  const pendingOrderRef = useRef(null);
+  const paymentCompletedRef = useRef(false);
 
   // Load Razorpay Script
   useEffect(() => {
@@ -34,8 +78,42 @@ export default function StorefrontCheckout() {
     };
   }, []);
 
+  useEffect(() => {
+    const saved = getSavedPendingOrder(slug);
+    if (saved?.needsReview) {
+      setPaymentLocked(true);
+      setError(`Payment may have already succeeded for Order ID: ${saved.orderId}. Please do not pay again and contact support.`);
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    if (cart.length === 0 && !paymentCompletedRef.current && !manualResolutionNotice) {
+      navigate(`/${slug}`);
+    }
+  }, [cart.length, navigate, slug, manualResolutionNotice]);
+
+  if (manualResolutionNotice) {
+    return (
+      <div style={{ maxWidth: '600px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div style={{ backgroundColor: 'var(--bg-secondary)', padding: '32px', borderRadius: '12px', border: '1px solid var(--warning-color, #F59E0B)' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '12px', color: 'var(--warning-color, #F59E0B)' }}>
+            Payment Received — Review Required
+          </h1>
+          <p style={{ color: 'var(--text-primary)', marginBottom: '12px', lineHeight: 1.5 }}>
+            {manualResolutionNotice.message}
+          </p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', fontFamily: '"IBM Plex Mono", monospace', marginBottom: '24px' }}>
+            Order ID: {manualResolutionNotice.orderId}
+          </p>
+          <Link to={`/${slug}`} style={{ display: 'inline-flex', padding: '12px 24px', backgroundColor: 'var(--accent-lime)', color: 'var(--bg-primary)', borderRadius: '8px', textDecoration: 'none', fontWeight: '600' }}>
+            Return to Store
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (cart.length === 0) {
-    navigate(`/${slug}`);
     return null;
   }
 
@@ -46,46 +124,117 @@ export default function StorefrontCheckout() {
 
   const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
-    setProcessing(true);
+    if (paymentLocked) return;
+
     setError(null);
 
-    try {
-      // 1. Create the Order (Reserves Inventory)
-      const orderPayload = {
-        customerName: customer.name,
-        customerEmail: customer.email,
-        customerPhone: customer.phone,
-        deliveryAddress: `${customer.street}, ${customer.city}, ${customer.state} ${customer.zipCode}, ${customer.country}`,
-        items: cart.map(item => ({
-          productId: item.product.id,
-          quantity: item.quantity
-        }))
-      };
+    if (typeof window.Razorpay !== 'function') {
+      setError('Payment gateway failed to load. Please refresh the page and try again.');
+      return;
+    }
 
-      const orderRes = await apiFetch(`/storefront/${slug}/orders`, {
-        method: 'POST',
-        body: JSON.stringify(orderPayload)
-      });
-      const orderData = await orderRes.json();
-      if (!orderRes.ok) throw new Error(orderData.message || 'Failed to place order');
-      
-      const orderId = orderData.order.id;
+    setProcessing(true);
+
+    try {
+      const itemsPayload = cart.map(item => ({
+        productId: item.product.id,
+        quantity: item.quantity
+      }));
+      const fingerprint = JSON.stringify({ customer, items: itemsPayload });
+
+      let orderId = null;
+      let orderExpiresAt = null;
+      const inMemory = pendingOrderRef.current;
+      const saved = getSavedPendingOrder(slug);
+
+      if (saved?.needsReview) {
+        setPaymentLocked(true);
+        throw new Error(
+          `Payment may have already succeeded for Order ID: ${saved.orderId}. Please do not pay again and contact support.`
+        );
+      }
+
+      if (
+        inMemory &&
+        inMemory.fingerprint === fingerprint &&
+        Date.now() < new Date(inMemory.expiresAt).getTime()
+      ) {
+        orderId = inMemory.orderId;
+        orderExpiresAt = inMemory.expiresAt;
+      } else {
+        const orderToCancel = inMemory || saved;
+        if (orderToCancel) {
+          if (Date.now() >= new Date(orderToCancel.expiresAt).getTime()) {
+            clearSavedPendingOrder(slug);
+            pendingOrderRef.current = null;
+          } else {
+            const cancelRes = await apiFetch(`/storefront/${slug}/orders/${orderToCancel.orderId}/cancel`, {
+              method: 'POST'
+            });
+            const cancelData = await cancelRes.json().catch(() => ({}));
+            if (!cancelRes.ok) {
+              if (cancelRes.status === 400) {
+                savePendingOrder(slug, orderToCancel.orderId, orderToCancel.expiresAt, true);
+                setPaymentLocked(true);
+                throw new Error(
+                  `Your previous order (Order ID: ${orderToCancel.orderId}) could not be cancelled and may already be paid. Please do not pay again and contact support.`
+                );
+              }
+              throw new Error(cancelData.message || `Failed to cancel previous order (Order ID: ${orderToCancel.orderId}). Please try again.`);
+            }
+            clearSavedPendingOrder(slug);
+            pendingOrderRef.current = null;
+          }
+        }
+      }
+
+      if (!orderId) {
+        // 1. Create the Order (Reserves Inventory)
+        const orderPayload = {
+          customerName: customer.name,
+          customerEmail: customer.email,
+          customerPhone: customer.phone,
+          deliveryAddress: `${customer.street}, ${customer.city}, ${customer.state} ${customer.zipCode}, ${customer.country}`,
+          items: itemsPayload
+        };
+
+        const orderRes = await apiFetch(`/storefront/${slug}/orders`, {
+          method: 'POST',
+          body: JSON.stringify(orderPayload)
+        });
+        const orderData = await orderRes.json();
+        if (!orderRes.ok) throw new Error(orderData.message || 'Failed to place order');
+
+        orderId = orderData.order.id;
+        orderExpiresAt = orderData.order.expiresAt;
+        pendingOrderRef.current = { orderId, expiresAt: orderExpiresAt, fingerprint };
+        savePendingOrder(slug, orderId, orderExpiresAt);
+      }
 
       // 2. Initiate Payment
       const payRes = await apiFetch(`/storefront/${slug}/orders/${orderId}/payment/create`, {
         method: 'POST'
       });
       const payData = await payRes.json();
-      if (!payRes.ok) throw new Error(payData.message || 'Failed to initiate payment');
+      if (!payRes.ok) {
+        const isExpired =
+          (orderExpiresAt && Date.now() >= new Date(orderExpiresAt).getTime()) ||
+          payData.message === 'Reservation has expired';
+        if (isExpired) {
+          clearSavedPendingOrder(slug);
+          pendingOrderRef.current = null;
+        }
+        throw new Error(payData.message || 'Failed to initiate payment');
+      }
 
       // 3. Open Razorpay Checkout
       const options = {
         key: payData.keyId,
-        amount: payData.amount,
+        amount: Math.round(payData.amount * 100),
         currency: payData.currency,
         name: 'StockFlow Store',
         description: `Order #${orderId.slice(-6).toUpperCase()}`,
-        order_id: payData.id,
+        order_id: payData.razorpayOrderId,
         handler: async function (response) {
           // 4. Verify Payment on Backend
           try {
@@ -97,15 +246,33 @@ export default function StorefrontCheckout() {
                 razorpay_signature: response.razorpay_signature
               })
             });
-            
+
             const verifyData = await verifyRes.json();
             if (!verifyRes.ok) throw new Error(verifyData.message || 'Payment verification failed');
-            
+
+            if (verifyData.status === 'MANUAL_RESOLUTION') {
+              clearSavedPendingOrder(slug);
+              pendingOrderRef.current = null;
+              setPaymentLocked(true);
+              setManualResolutionNotice({
+                orderId,
+                message: 'Your payment was received, but the shop must review the order. Please do not pay again.'
+              });
+              clearCart();
+              setProcessing(false);
+              return;
+            }
+
             // Success
+            clearSavedPendingOrder(slug);
+            pendingOrderRef.current = null;
+            paymentCompletedRef.current = true;
             clearCart();
             navigate(`/${slug}/order-status/${orderId}`);
           } catch (err) {
-            setError('Payment verification failed. Please contact support.');
+            savePendingOrder(slug, orderId, orderExpiresAt, true);
+            setPaymentLocked(true);
+            setError(`Payment succeeded, but verification failed. Please do not pay again and contact support with Order ID: ${orderId}.`);
             setProcessing(false);
           }
         },
@@ -217,12 +384,12 @@ export default function StorefrontCheckout() {
 
           <button 
             type="submit" 
-            disabled={processing}
-            style={{ width: '100%', padding: '16px', backgroundColor: 'var(--accent-lime)', color: 'var(--bg-primary)', borderRadius: '8px', fontWeight: '700', border: 'none', cursor: processing ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '16px', opacity: processing ? 0.7 : 1 }}
+            disabled={processing || paymentLocked}
+            style={{ width: '100%', padding: '16px', backgroundColor: 'var(--accent-lime)', color: 'var(--bg-primary)', borderRadius: '8px', fontWeight: '700', border: 'none', cursor: (processing || paymentLocked) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '16px', opacity: (processing || paymentLocked) ? 0.7 : 1 }}
           >
             {processing ? 'Processing...' : (
               <>
-                <CreditCard size={20} /> Pay ${(getCartTotal()).toFixed(2)} Securely
+                <CreditCard size={20} /> Pay ₹{(getCartTotal()).toFixed(2)} Securely
               </>
             )}
           </button>
@@ -240,7 +407,7 @@ export default function StorefrontCheckout() {
             {cart.map(item => (
               <div key={item.product.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>{item.quantity}x {item.product.name}</span>
-                <span style={{ fontFamily: '"IBM Plex Mono", monospace' }}>${(item.product.sellingPrice * item.quantity).toFixed(2)}</span>
+                <span style={{ fontFamily: '"IBM Plex Mono", monospace' }}>₹{(item.product.sellingPrice * item.quantity).toFixed(2)}</span>
               </div>
             ))}
           </div>
@@ -248,11 +415,11 @@ export default function StorefrontCheckout() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
               <span>Subtotal</span>
-              <span style={{ fontFamily: '"IBM Plex Mono", monospace' }}>${getCartTotal().toFixed(2)}</span>
+              <span style={{ fontFamily: '"IBM Plex Mono", monospace' }}>₹{getCartTotal().toFixed(2)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '700', fontSize: '18px' }}>
               <span>Total</span>
-              <span style={{ fontFamily: '"IBM Plex Mono", monospace', color: 'var(--accent-lime)' }}>${getCartTotal().toFixed(2)}</span>
+              <span style={{ fontFamily: '"IBM Plex Mono", monospace', color: 'var(--accent-lime)' }}>₹{getCartTotal().toFixed(2)}</span>
             </div>
           </div>
         </div>
