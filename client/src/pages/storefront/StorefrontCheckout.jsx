@@ -17,18 +17,19 @@ function getSavedPendingOrder(slug) {
     return {
       orderId: parsed.orderId,
       expiresAt: parsed.expiresAt,
-      needsReview: Boolean(parsed.needsReview)
+      needsReview: Boolean(parsed.needsReview),
+      accessToken: parsed.accessToken || null
     };
   } catch {
     return null;
   }
 }
 
-function savePendingOrder(slug, orderId, expiresAt, needsReview = false) {
+function savePendingOrder(slug, orderId, expiresAt, needsReview = false, accessToken = null) {
   try {
     sessionStorage.setItem(
       getPendingOrderKey(slug),
-      JSON.stringify({ orderId, expiresAt, needsReview })
+      JSON.stringify({ orderId, expiresAt, needsReview, accessToken })
     );
   } catch {
     // Ignore storage errors
@@ -64,6 +65,7 @@ export default function StorefrontCheckout() {
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState(null);
   const [manualResolutionNotice, setManualResolutionNotice] = useState(null);
+  const [reviewOrderLink, setReviewOrderLink] = useState(null);
   const [paymentLocked, setPaymentLocked] = useState(false);
 
   const pendingOrderRef = useRef(null);
@@ -85,6 +87,9 @@ export default function StorefrontCheckout() {
     if (saved?.needsReview) {
       setPaymentLocked(true);
       setError(`Payment may have already succeeded for Order ID: ${saved.orderId}. Please do not pay again and contact support.`);
+      if (saved.accessToken) {
+        setReviewOrderLink(`/${slug}/order-status/${saved.orderId}#token=${encodeURIComponent(saved.accessToken)}`);
+      }
     }
   }, [slug]);
 
@@ -107,9 +112,16 @@ export default function StorefrontCheckout() {
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px', fontFamily: '"IBM Plex Mono", monospace', marginBottom: '24px' }}>
             Order ID: {manualResolutionNotice.orderId}
           </p>
-          <Link to={`/${slug}`} style={{ display: 'inline-flex', padding: '12px 24px', backgroundColor: 'var(--accent-lime)', color: 'var(--bg-primary)', borderRadius: '8px', textDecoration: 'none', fontWeight: '600' }}>
-            Return to Store
-          </Link>
+          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            {manualResolutionNotice.accessToken && (
+              <Link to={`/${slug}/order-status/${manualResolutionNotice.orderId}#token=${encodeURIComponent(manualResolutionNotice.accessToken)}`} style={{ display: 'inline-flex', padding: '12px 24px', backgroundColor: 'var(--accent-lime)', color: 'var(--bg-primary)', borderRadius: '8px', textDecoration: 'none', fontWeight: '600' }}>
+                View order status
+              </Link>
+            )}
+            <Link to={`/${slug}`} style={{ display: 'inline-flex', padding: '12px 24px', backgroundColor: 'transparent', color: 'var(--text-primary)', borderRadius: '8px', textDecoration: 'none', fontWeight: '600', border: '1px solid var(--border-color)' }}>
+              Return to Store
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -146,11 +158,15 @@ export default function StorefrontCheckout() {
 
       let orderId = null;
       let orderExpiresAt = null;
+      let orderAccessToken = null;
       const inMemory = pendingOrderRef.current;
       const saved = getSavedPendingOrder(slug);
 
       if (saved?.needsReview) {
         setPaymentLocked(true);
+        if (saved.accessToken) {
+          setReviewOrderLink(`/${slug}/order-status/${saved.orderId}#token=${encodeURIComponent(saved.accessToken)}`);
+        }
         throw new Error(
           `Payment may have already succeeded for Order ID: ${saved.orderId}. Please do not pay again and contact support.`
         );
@@ -159,25 +175,31 @@ export default function StorefrontCheckout() {
       if (
         inMemory &&
         inMemory.fingerprint === fingerprint &&
+        inMemory.accessToken &&
         Date.now() < new Date(inMemory.expiresAt).getTime()
       ) {
         orderId = inMemory.orderId;
         orderExpiresAt = inMemory.expiresAt;
+        orderAccessToken = inMemory.accessToken;
       } else {
         const orderToCancel = inMemory || saved;
         if (orderToCancel) {
-          if (Date.now() >= new Date(orderToCancel.expiresAt).getTime()) {
+          if (!orderToCancel.accessToken || Date.now() >= new Date(orderToCancel.expiresAt).getTime()) {
             clearSavedPendingOrder(slug);
             pendingOrderRef.current = null;
           } else {
             const cancelRes = await apiFetch(`/storefront/${slug}/orders/${orderToCancel.orderId}/cancel`, {
-              method: 'POST'
+              method: 'POST',
+              headers: {
+                'X-Order-Token': orderToCancel.accessToken
+              }
             });
             const cancelData = await cancelRes.json().catch(() => ({}));
             if (!cancelRes.ok) {
               if (cancelRes.status === 400) {
-                savePendingOrder(slug, orderToCancel.orderId, orderToCancel.expiresAt, true);
+                savePendingOrder(slug, orderToCancel.orderId, orderToCancel.expiresAt, true, orderToCancel.accessToken);
                 setPaymentLocked(true);
+                setReviewOrderLink(`/${slug}/order-status/${orderToCancel.orderId}#token=${encodeURIComponent(orderToCancel.accessToken)}`);
                 throw new Error(
                   `Your previous order (Order ID: ${orderToCancel.orderId}) could not be cancelled and may already be paid. Please do not pay again and contact support.`
                 );
@@ -209,13 +231,17 @@ export default function StorefrontCheckout() {
 
         orderId = orderData.order.id;
         orderExpiresAt = orderData.order.expiresAt;
-        pendingOrderRef.current = { orderId, expiresAt: orderExpiresAt, fingerprint };
-        savePendingOrder(slug, orderId, orderExpiresAt);
+        orderAccessToken = orderData.order.accessToken;
+        pendingOrderRef.current = { orderId, expiresAt: orderExpiresAt, fingerprint, accessToken: orderAccessToken };
+        savePendingOrder(slug, orderId, orderExpiresAt, false, orderAccessToken);
       }
 
       // 2. Initiate Payment
       const payRes = await apiFetch(`/storefront/${slug}/orders/${orderId}/payment/create`, {
-        method: 'POST'
+        method: 'POST',
+        headers: {
+          'X-Order-Token': orderAccessToken
+        }
       });
       const payData = await payRes.json();
       if (!payRes.ok) {
@@ -253,11 +279,12 @@ export default function StorefrontCheckout() {
             if (!verifyRes.ok) throw new Error(verifyData.message || 'Payment verification failed');
 
             if (verifyData.status === 'MANUAL_RESOLUTION') {
-              clearSavedPendingOrder(slug);
+              savePendingOrder(slug, orderId, orderExpiresAt, true, orderAccessToken);
               pendingOrderRef.current = null;
               setPaymentLocked(true);
               setManualResolutionNotice({
                 orderId,
+                accessToken: orderAccessToken,
                 message: 'Your payment was received, but the shop must review the order. Please do not pay again.'
               });
               clearCart();
@@ -270,10 +297,13 @@ export default function StorefrontCheckout() {
             pendingOrderRef.current = null;
             paymentCompletedRef.current = true;
             clearCart();
-            navigate(`/${slug}/order-status/${orderId}`);
+            navigate(`/${slug}/order-status/${orderId}#token=${encodeURIComponent(orderAccessToken)}`);
           } catch (err) {
-            savePendingOrder(slug, orderId, orderExpiresAt, true);
+            savePendingOrder(slug, orderId, orderExpiresAt, true, orderAccessToken);
             setPaymentLocked(true);
+            if (orderAccessToken) {
+              setReviewOrderLink(`/${slug}/order-status/${orderId}#token=${encodeURIComponent(orderAccessToken)}`);
+            }
             setError(`Payment succeeded, but verification failed. Please do not pay again and contact support with Order ID: ${orderId}.`);
             setProcessing(false);
           }
@@ -330,8 +360,13 @@ export default function StorefrontCheckout() {
       )}
 
       {error && (
-        <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--error-color)', padding: '16px', borderRadius: '8px', color: 'var(--error-color)' }}>
-          {error}
+        <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--error-color)', padding: '16px', borderRadius: '8px', color: 'var(--error-color)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <span>{error}</span>
+          {reviewOrderLink && (
+            <Link to={reviewOrderLink} style={{ color: 'var(--accent-lime)', fontWeight: '600', textDecoration: 'underline', alignSelf: 'flex-start' }}>
+              View order status
+            </Link>
+          )}
         </div>
       )}
 

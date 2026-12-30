@@ -338,6 +338,7 @@ describe('Razorpay payment settings & secret encryption tests', () => {
       });
     assert.equal(orderRes.status, 201);
     const orderId = orderRes.body.order.id;
+    const orderToken = orderRes.body.order.accessToken;
 
     // SDK error returns 502 and keeps reserved stock
     mock.method(razorpayClient, 'createClient', () => ({
@@ -349,7 +350,8 @@ describe('Razorpay payment settings & secret encryption tests', () => {
     }));
 
     const errPayRes = await request(app)
-      .post(`/api/v1/storefront/create-pay/orders/${orderId}/payment/create`);
+      .post(`/api/v1/storefront/create-pay/orders/${orderId}/payment/create`)
+      .set('X-Order-Token', orderToken);
     assert.equal(errPayRes.status, 502);
     assert.equal(errPayRes.body.message, 'Could not start the payment. Please try again.');
 
@@ -374,7 +376,8 @@ describe('Razorpay payment settings & secret encryption tests', () => {
     });
 
     const okPayRes = await request(app)
-      .post(`/api/v1/storefront/create-pay/orders/${orderId}/payment/create`);
+      .post(`/api/v1/storefront/create-pay/orders/${orderId}/payment/create`)
+      .set('X-Order-Token', orderToken);
     assert.equal(okPayRes.status, 200);
     assert.equal(capturedCreateArgs.amount, 99800);
     assert.equal(okPayRes.body.razorpayOrderId, 'order_rzp_fake_1');
@@ -493,7 +496,8 @@ describe('Razorpay payment settings & secret encryption tests', () => {
     delete process.env.PAYMENT_SECRETS_KEY;
 
     const cancelRes = await request(app)
-      .post(`/api/v1/storefront/cancel-unconf/orders/${orderRes.body.order.id}/cancel`);
+      .post(`/api/v1/storefront/cancel-unconf/orders/${orderRes.body.order.id}/cancel`)
+      .set('X-Order-Token', orderRes.body.order.accessToken);
     assert.equal(cancelRes.status, 200);
     assert.equal(cancelRes.body.status, 'CANCELLED');
 

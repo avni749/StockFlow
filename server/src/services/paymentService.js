@@ -5,6 +5,7 @@ const stockService = require('./stockService');
 
 async function applySuccessfulPayment({
   tenantId,
+  expectedOrderId,
   razorpayOrderId,
   razorpayPaymentId,
   eventType,
@@ -17,7 +18,7 @@ async function applySuccessfulPayment({
   try {
     await session.withTransaction(async () => {
       const tx = await PaymentTransaction.findOne({ razorpayOrderId, tenantId }).session(session);
-      if (!tx) {
+      if (!tx || (expectedOrderId && String(tx.orderId) !== String(expectedOrderId))) {
         result = { notFound: true };
         return;
       }

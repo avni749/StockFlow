@@ -146,6 +146,9 @@ const createOrder = async (req, res, next) => {
       const duration = tenant.reservationDurationMinutes || 15;
       const expiresAt = new Date(Date.now() + duration * 60000);
 
+      const rawAccessToken = crypto.randomBytes(32).toString('hex');
+      const accessTokenHash = crypto.createHash('sha256').update(rawAccessToken).digest('hex');
+
       const order = await Order.create([{
         _id: orderId,
         tenantId: tenant._id,
@@ -157,27 +160,29 @@ const createOrder = async (req, res, next) => {
         totalAmount,
         status: 'PENDING_PAYMENT',
         orderSource: 'STOREFRONT',
-        expiresAt
+        expiresAt,
+        accessTokenHash
       }], { session });
 
-      createdOrder = order[0];
+      createdOrder = { doc: order[0], accessToken: rawAccessToken };
     });
 
     res.status(201).json({
       order: {
-        id: createdOrder._id,
-        customerName: createdOrder.customerName,
-        customerEmail: createdOrder.customerEmail,
-        customerPhone: createdOrder.customerPhone,
-        deliveryAddress: createdOrder.deliveryAddress,
-        items: createdOrder.items.map(i => ({
+        id: createdOrder.doc._id,
+        customerName: createdOrder.doc.customerName,
+        customerEmail: createdOrder.doc.customerEmail,
+        customerPhone: createdOrder.doc.customerPhone,
+        deliveryAddress: createdOrder.doc.deliveryAddress,
+        items: createdOrder.doc.items.map(i => ({
           productId: i.productId, quantity: i.quantity, sellingPrice: i.sellingPrice
         })),
-        totalAmount: createdOrder.totalAmount,
-        status: createdOrder.status,
-        expiresAt: createdOrder.expiresAt,
-        orderSource: createdOrder.orderSource,
-        createdAt: createdOrder.createdAt
+        totalAmount: createdOrder.doc.totalAmount,
+        status: createdOrder.doc.status,
+        expiresAt: createdOrder.doc.expiresAt,
+        orderSource: createdOrder.doc.orderSource,
+        createdAt: createdOrder.doc.createdAt,
+        accessToken: createdOrder.accessToken
       }
     });
   } catch (error) {
@@ -195,25 +200,104 @@ const createOrder = async (req, res, next) => {
 const crypto = require('crypto');
 const PaymentTransaction = require('../models/PaymentTransaction');
 
+async function verifyOrderAccess(slug, orderId, rawToken, session = null) {
+  if (!mongoose.Types.ObjectId.isValid(orderId) || typeof rawToken !== 'string' || !rawToken) {
+    return null;
+  }
+
+  const tenantQuery = Tenant.findOne({ slug, status: 'ACTIVE' });
+  if (session) tenantQuery.session(session);
+  const tenant = await tenantQuery;
+  if (!tenant) {
+    return null;
+  }
+
+  const orderQuery = Order.findOne({ _id: orderId, tenantId: tenant._id }).select('+accessTokenHash');
+  if (session) orderQuery.session(session);
+  const order = await orderQuery;
+  if (!order || !order.accessTokenHash) {
+    return null;
+  }
+
+  const candidateHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  if (!secretService.safeCompareHex(candidateHash, order.accessTokenHash)) {
+    return null;
+  }
+
+  return { tenant, order };
+}
+
+const getOrderStatus = async (req, res, next) => {
+  try {
+    const access = await verifyOrderAccess(
+      req.params.slug,
+      req.params.orderId,
+      req.get('x-order-token')
+    );
+    if (!access) {
+      res.status(404);
+      throw new Error('Order not found');
+    }
+
+    const { tenant, order } = access;
+    const productIds = order.items.map(i => i.productId);
+    const products = await Product.find({ _id: { $in: productIds }, tenantId: tenant._id }).select('name');
+    const productNameMap = new Map(products.map(p => [String(p._id), p.name]));
+
+    const effectiveStatus =
+      order.status === 'PENDING_PAYMENT' && Date.now() > order.expiresAt.getTime()
+        ? 'EXPIRED'
+        : order.status;
+
+    const manualTx = await PaymentTransaction.findOne({
+      orderId: order._id,
+      tenantId: tenant._id,
+      status: 'MANUAL_RESOLUTION'
+    }).select('_id');
+
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      order: {
+        id: order._id,
+        status: effectiveStatus,
+        items: order.items.map(i => ({
+          name: productNameMap.get(String(i.productId)) || 'Product',
+          quantity: i.quantity,
+          price: i.sellingPrice
+        })),
+        totalAmount: order.totalAmount,
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        createdAt: order.createdAt,
+        expiresAt: order.expiresAt,
+        paymentNeedsReview: Boolean(manualTx)
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const cancelOrder = async (req, res, next) => {
   const session = await mongoose.startSession();
   try {
     let result = null;
+    const rawToken = req.get('x-order-token');
 
     await session.withTransaction(async () => {
-      const tenant = await Tenant.findOne({ slug: req.params.slug, status: 'ACTIVE' }).session(session);
-      if (!tenant) {
-        const err = new Error('Storefront not found');
-        err.statusCode = 404;
-        throw err;
-      }
-
-      const order = await Order.findOne({ _id: req.params.orderId, tenantId: tenant._id }).session(session);
-      if (!order) {
+      const access = await verifyOrderAccess(
+        req.params.slug,
+        req.params.orderId,
+        rawToken,
+        session
+      );
+      if (!access) {
         const err = new Error('Order not found');
         err.statusCode = 404;
         throw err;
       }
+
+      const { tenant, order } = access;
 
       if (order.status === 'CANCELLED') {
         result = { alreadyCancelled: true, orderId: order._id };
@@ -253,21 +337,21 @@ const cancelOrder = async (req, res, next) => {
 
 const createPayment = async (req, res, next) => {
   try {
-    const tenant = await Tenant.findOne({ slug: req.params.slug, status: 'ACTIVE' });
-    if (!tenant) {
+    const access = await verifyOrderAccess(
+      req.params.slug,
+      req.params.orderId,
+      req.get('x-order-token')
+    );
+    if (!access) {
       res.status(404);
-      throw new Error('Storefront not found');
+      throw new Error('Order not found');
     }
+
+    const { tenant, order } = access;
 
     if (!secretService.isPaymentsConfigured(tenant)) {
       res.status(400);
       throw new Error('Razorpay is not configured for this business');
-    }
-
-    const order = await Order.findOne({ _id: req.params.orderId, tenantId: tenant._id });
-    if (!order) {
-      res.status(404);
-      throw new Error('Order not found');
     }
 
     if (order.status !== 'PENDING_PAYMENT') {
@@ -353,8 +437,14 @@ const verifyPayment = async (req, res, next) => {
       throw new Error('Invalid payment signature');
     }
 
+    if (!mongoose.Types.ObjectId.isValid(req.params.orderId)) {
+      res.status(404);
+      throw new Error('Payment transaction not found');
+    }
+
     const result = await paymentService.applySuccessfulPayment({
       tenantId: tenant._id,
+      expectedOrderId: req.params.orderId,
       razorpayOrderId: razorpay_order_id,
       razorpayPaymentId: razorpay_payment_id,
       eventType: 'PAYMENT_VERIFIED',
@@ -386,6 +476,7 @@ module.exports = {
   getProducts,
   getProduct,
   createOrder,
+  getOrderStatus,
   cancelOrder,
   createPayment,
   verifyPayment

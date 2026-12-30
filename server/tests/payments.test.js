@@ -383,9 +383,12 @@ describe('StockFlow payment, webhook, expiry, and concurrency tests', () => {
 
     const orderRes = await placeOrder(slug, productId, 4);
     const orderId = orderRes.body.order.id;
+    const orderToken = orderRes.body.order.accessToken;
     await createTxForOrder(tenantId, orderId, 2000, 'rzp_ord_cancel');
 
-    const cancelRes = await request(app).post(`/api/v1/storefront/${slug}/orders/${orderId}/cancel`);
+    const cancelRes = await request(app)
+      .post(`/api/v1/storefront/${slug}/orders/${orderId}/cancel`)
+      .set('X-Order-Token', orderToken);
     assert.equal(cancelRes.status, 200);
     assert.equal(cancelRes.body.status, 'CANCELLED');
 
@@ -403,10 +406,13 @@ describe('StockFlow payment, webhook, expiry, and concurrency tests', () => {
 
     const orderRes = await placeOrder(slug, productId, 4);
     const orderId = orderRes.body.order.id;
+    const orderToken = orderRes.body.order.accessToken;
     await createTxForOrder(tenantId, orderId, 2000, 'rzp_ord_cancel_race');
 
     const [cancelRes, verifyRes] = await Promise.all([
-      request(app).post(`/api/v1/storefront/${slug}/orders/${orderId}/cancel`),
+      request(app)
+        .post(`/api/v1/storefront/${slug}/orders/${orderId}/cancel`)
+        .set('X-Order-Token', orderToken),
       sendVerify(slug, orderId, 'rzp_ord_cancel_race', 'pay_cancel_race'),
     ]);
 

@@ -230,6 +230,7 @@ describe('StockFlow core API tests (in-memory replica set)', () => {
     assert.equal(orderRes.status, 201);
     assert.equal(orderRes.body.order.status, 'PENDING_PAYMENT');
     const orderId = orderRes.body.order.id;
+    const orderToken = orderRes.body.order.accessToken;
 
     await assertStockInvariant(auth.tenantId, productId, 10, {
       available: 6,
@@ -239,7 +240,8 @@ describe('StockFlow core API tests (in-memory replica set)', () => {
 
     // Cancel order releases reserved stock
     const cancelRes = await request(app)
-      .post(`/api/v1/storefront/${slug}/orders/${orderId}/cancel`);
+      .post(`/api/v1/storefront/${slug}/orders/${orderId}/cancel`)
+      .set('X-Order-Token', orderToken);
     assert.equal(cancelRes.status, 200);
     assert.equal(cancelRes.body.status, 'CANCELLED');
 
@@ -251,7 +253,8 @@ describe('StockFlow core API tests (in-memory replica set)', () => {
 
     // Cancelling the same order twice does not release stock twice
     const secondCancelRes = await request(app)
-      .post(`/api/v1/storefront/${slug}/orders/${orderId}/cancel`);
+      .post(`/api/v1/storefront/${slug}/orders/${orderId}/cancel`)
+      .set('X-Order-Token', orderToken);
     assert.equal(secondCancelRes.status, 200);
 
     await assertStockInvariant(auth.tenantId, productId, 10, {
