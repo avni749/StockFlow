@@ -23,7 +23,7 @@ export default function DashboardHome() {
 
   const [stock, setStock] = useState(null);
   const [sales, setSales] = useState(null);
-  const [topSelling, setTopSelling] = useState(null);
+  const [topSelling, setTopSelling] = useState([]);
   const [recentOrders, setRecentOrders] = useState([]);
   
   const [loading, setLoading] = useState(true);
@@ -353,7 +353,7 @@ export default function DashboardHome() {
           }}>
             <div>
               <h2 className="section-heading" style={{ fontSize: '13.5px' }}>Top Selling Products</h2>
-              <p className="text-xs" style={{ marginTop: '2px' }}>Highest revenue generators</p>
+              <p className="text-xs" style={{ marginTop: '2px' }}>Most units sold</p>
             </div>
             <Link to="/analytics" className="text-xs" style={{ color: 'var(--copper-text)', fontWeight: '500' }}>
               Detailed Report &rarr;
@@ -366,7 +366,7 @@ export default function DashboardHome() {
                 <div key={i} style={{ height: '34px', borderRadius: '4px' }} className="skeleton" />
               ))}
             </div>
-          ) : (!topSelling?.topProducts || topSelling.topProducts.length === 0) ? (
+          ) : (!Array.isArray(topSelling) || topSelling.length === 0) ? (
             <div className="state-container" style={{ padding: '24px 16px', minHeight: '160px' }}>
               <div className="state-icon" style={{ width: '32px', height: '32px' }}>
                 <ShoppingBag size={16} />
@@ -387,17 +387,16 @@ export default function DashboardHome() {
                   </tr>
                 </thead>
                 <tbody>
-                  {topSelling.topProducts.map((p, idx) => (
-                    <tr key={p._id || idx}>
+                  {topSelling.map((p, idx) => (
+                    <tr key={p.productId || idx}>
                       <td>
-                        <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{p.name}</div>
-                        {p.sku && <span className="mono text-xs" style={{ color: 'var(--text-secondary)' }}>{p.sku}</span>}
+                        <div style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{p.productName || 'Product'}</div>
                       </td>
                       <td style={{ textAlign: 'right' }} className="td-mono">
-                        <span className="badge badge-success">{p.totalSold} sold</span>
+                        <span className="badge badge-success">{p.quantitySold} sold</span>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: '600' }} className="td-mono">
-                        ₹{(p.totalRevenue || 0).toFixed(2)}
+                        ₹{(p.revenue || 0).toFixed(2)}
                       </td>
                     </tr>
                   ))}
