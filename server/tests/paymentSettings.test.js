@@ -98,10 +98,26 @@ describe('Razorpay payment settings & secret encryption tests', () => {
     assert.equal(secretService.decryptSecret(enc1), plain);
     assert.equal(secretService.decryptSecret(enc2), plain);
 
-    // Tamper with ciphertext/tag
+    // Tamper with IV, auth tag, and ciphertext separately
     const parts = enc1.split(':');
-    parts[3] = Buffer.from('tampered-data').toString('base64');
-    assert.throws(() => secretService.decryptSecret(parts.join(':')));
+
+    const badIv = Buffer.from(parts[1], 'base64');
+    badIv[0] ^= 0xff;
+    assert.throws(() =>
+      secretService.decryptSecret([parts[0], badIv.toString('base64'), parts[2], parts[3]].join(':'))
+    );
+
+    const badTag = Buffer.from(parts[2], 'base64');
+    badTag[0] ^= 0xff;
+    assert.throws(() =>
+      secretService.decryptSecret([parts[0], parts[1], badTag.toString('base64'), parts[3]].join(':'))
+    );
+
+    const badCipher = Buffer.from(parts[3], 'base64');
+    badCipher[0] ^= 0xff;
+    assert.throws(() =>
+      secretService.decryptSecret([parts[0], parts[1], parts[2], badCipher.toString('base64')].join(':'))
+    );
   });
 
   it('returns 403 when STAFF accesses Razorpay settings routes', async () => {
@@ -452,5 +468,37 @@ describe('Razorpay payment settings & secret encryption tests', () => {
         payload: { payment: { entity: { id: 'pay_123', order_id: 'order_rzp_badsig' } } },
       });
     assert.equal(webhookMalformed.status, 400);
+  });
+
+  it('cancels an order and releases stock even when PAYMENT_SECRETS_KEY is missing', async () => {
+    const biz = await registerAdmin('Cancel Unconf', 'cancel-unconf', 'cancelunconf@example.com');
+    const productId = await createProductWithStock(biz.token, 5);
+
+    await request(app)
+      .put('/api/v1/business/payments/razorpay')
+      .set('Authorization', `Bearer ${biz.token}`)
+      .send({ keyId: 'rzp_test_cu', keySecret: 'cu_sec', webhookSecret: 'cu_wh' });
+
+    const orderRes = await request(app)
+      .post('/api/v1/storefront/cancel-unconf/orders')
+      .send({
+        customerName: 'Buyer',
+        customerEmail: 'buyer@example.com',
+        customerPhone: '9999999999',
+        deliveryAddress: '123 St',
+        items: [{ productId, quantity: 2 }],
+      });
+    assert.equal(orderRes.status, 201);
+
+    delete process.env.PAYMENT_SECRETS_KEY;
+
+    const cancelRes = await request(app)
+      .post(`/api/v1/storefront/cancel-unconf/orders/${orderRes.body.order.id}/cancel`);
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.body.status, 'CANCELLED');
+
+    const state = await InventoryState.findOne({ tenantId: biz.tenantId, productId });
+    assert.equal(state.available, 5);
+    assert.equal(state.reserved, 0);
   });
 });

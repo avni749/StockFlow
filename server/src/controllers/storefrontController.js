@@ -208,12 +208,6 @@ const cancelOrder = async (req, res, next) => {
         throw err;
       }
 
-      if (!secretService.isPaymentsConfigured(tenant)) {
-        const err = new Error('Payments are not configured for this store');
-        err.statusCode = 400;
-        throw err;
-      }
-
       const order = await Order.findOne({ _id: req.params.orderId, tenantId: tenant._id }).session(session);
       if (!order) {
         const err = new Error('Order not found');

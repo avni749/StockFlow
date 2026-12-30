@@ -426,8 +426,9 @@ export default function SettingsHome() {
               </label>
               <input
                 type="text"
-                className="input"
+                className="form-control"
                 placeholder="rzp_test_..."
+                autoComplete="off"
                 value={rzpKeyId}
                 onChange={(e) => setRzpKeyId(e.target.value)}
                 required
@@ -441,8 +442,9 @@ export default function SettingsHome() {
                 </label>
                 <input
                   type="password"
-                  className="input"
+                  className="form-control"
                   placeholder={rzpMeta.keySecretSet ? 'Enter key secret again to update' : 'Enter key secret'}
+                  autoComplete="new-password"
                   value={rzpKeySecret}
                   onChange={(e) => setRzpKeySecret(e.target.value)}
                   required
@@ -455,8 +457,9 @@ export default function SettingsHome() {
                 </label>
                 <input
                   type="password"
-                  className="input"
+                  className="form-control"
                   placeholder={rzpMeta.webhookSecretSet ? 'Enter webhook secret again to update' : 'Enter webhook secret'}
+                  autoComplete="new-password"
                   value={rzpWebhookSecret}
                   onChange={(e) => setRzpWebhookSecret(e.target.value)}
                   required
@@ -472,7 +475,7 @@ export default function SettingsHome() {
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                   <input
                     type="text"
-                    className="input mono text-xs"
+                    className="form-control mono text-xs"
                     value={rzpMeta.webhookUrl}
                     readOnly
                     style={{ flex: 1 }}
