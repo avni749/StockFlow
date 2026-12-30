@@ -191,24 +191,24 @@ export default function InventoryOverview() {
         </div>
 
         <div className="kpi-card" style={{
-          borderColor: (overview?.lowStockCount || 0) > 0 ? 'var(--warning-border)' : 'var(--border-color)',
-          backgroundColor: (overview?.lowStockCount || 0) > 0 ? 'rgba(232, 168, 78, 0.04)' : 'var(--bg-card)'
+          borderColor: (overview?.lowStockProductCount || 0) > 0 ? 'var(--warning-border)' : 'var(--border-color)',
+          backgroundColor: (overview?.lowStockProductCount || 0) > 0 ? 'rgba(232, 168, 78, 0.04)' : 'var(--bg-card)'
         }}>
           <div className="kpi-card-header">
             <span className="kpi-title">Reorder Alerts</span>
             <div className="kpi-icon-wrap" style={{
-              color: (overview?.lowStockCount || 0) > 0 ? 'var(--warning)' : 'var(--text-muted)'
+              color: (overview?.lowStockProductCount || 0) > 0 ? 'var(--warning)' : 'var(--text-muted)'
             }}>
               <AlertTriangle size={15} />
             </div>
           </div>
           <div className="kpi-value" style={{
-            color: (overview?.lowStockCount || 0) > 0 ? 'var(--warning)' : 'var(--text-primary)'
+            color: (overview?.lowStockProductCount || 0) > 0 ? 'var(--warning)' : 'var(--text-primary)'
           }}>
-            {loading && !overview ? <span className="skeleton" style={{ display: 'inline-block', width: '40px', height: '24px', borderRadius: '4px' }} /> : (overview?.lowStockCount || 0)}
+            {loading && !overview ? <span className="skeleton" style={{ display: 'inline-block', width: '40px', height: '24px', borderRadius: '4px' }} /> : (overview?.lowStockProductCount || 0)}
           </div>
           <div className="kpi-subtitle">
-            <span>{(overview?.lowStockCount || 0) > 0 ? 'SKUs below threshold' : 'All items sufficiently stocked'}</span>
+            <span>{(overview?.lowStockProductCount || 0) > 0 ? 'SKUs below threshold' : 'All items sufficiently stocked'}</span>
           </div>
         </div>
 

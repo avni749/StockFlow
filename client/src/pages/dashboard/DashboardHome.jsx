@@ -73,7 +73,7 @@ export default function DashboardHome() {
   const totalStockCount = stock?.totalStock || (Number(stock?.totalAvailable || 0) + Number(stock?.totalReserved || 0));
   const availablePct = totalStockCount > 0 ? Math.round(((stock?.totalAvailable || 0) / totalStockCount) * 100) : 0;
   const reservedPct = totalStockCount > 0 ? Math.round(((stock?.totalReserved || 0) / totalStockCount) * 100) : 0;
-  const lowStockCount = Number(stock?.lowStockCount || 0);
+  const lowStockCount = Number(stock?.lowStockProductCount || 0);
 
   if (error && !stock) {
     return (
