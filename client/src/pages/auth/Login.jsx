@@ -55,7 +55,7 @@ export default function Login() {
           <h1 style={{ fontSize: '18px', fontWeight: '700', letterSpacing: '-0.02em', color: 'var(--text-primary)', marginBottom: '4px' }}>
             Sign in to your workspace
           </h1>
-          <p className="text-xs">Access your real-time inventory management console.</p>
+          <p className="text-xs">Access your inventory management console.</p>
         </div>
 
         {error && (

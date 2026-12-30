@@ -83,7 +83,7 @@ export default function Landing() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginTop: '28px', color: 'var(--text-muted)', fontSize: '12px' }}>
             <span>Multi-tenant isolation</span>
             <span>&bull;</span>
-            <span>Real-time stock ledger</span>
+            <span>Complete stock history</span>
             <span>&bull;</span>
             <span>Safety reorder alerts</span>
           </div>
@@ -350,7 +350,7 @@ export default function Landing() {
                 <h3 style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)', textTransform: 'none' }}>Fulfill & Audit</h3>
               </div>
               <p className="body-text">
-                Process customer sales seamlessly. Follow live allocation changes and inspect the complete movement history for each item.
+                Process customer sales seamlessly. Follow allocation changes and inspect the complete movement history for each item.
               </p>
             </div>
 

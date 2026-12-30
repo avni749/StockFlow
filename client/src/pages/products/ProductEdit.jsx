@@ -306,7 +306,7 @@ export default function ProductEdit() {
             }}>
               <Info size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0, marginTop: '2px' }} />
               <div className="text-xs" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                Editing thresholds updates real-time stock alert triggers across your dashboard and inventory views.
+                Editing thresholds updates stock alert triggers across your dashboard and inventory views.
               </div>
             </div>
           </div>

@@ -131,7 +131,7 @@ export default function InventoryOverview() {
         <div>
           <h1 className="page-title">Inventory Overview</h1>
           <p className="body-text" style={{ marginTop: '2px' }}>
-            Live stock balances, reservation queues, and reorder levels.
+            Current stock balances, reservation queues, and reorder levels.
           </p>
         </div>
 

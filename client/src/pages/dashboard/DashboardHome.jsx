@@ -288,7 +288,7 @@ export default function DashboardHome() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: totalStockCount > 0 ? '10px' : '4px' }}>
           <div>
             <h2 className="section-heading" style={{ fontSize: '13.5px' }}>Inventory Allocation Ratio</h2>
-            <p className="text-xs" style={{ marginTop: '2px' }}>Real-time proportion of active catalog allocations</p>
+            <p className="text-xs" style={{ marginTop: '2px' }}>Proportion of active catalog allocations</p>
           </div>
           <Link to="/inventory" className="text-xs" style={{ color: 'var(--copper-text)', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '3px' }}>
             Open Inventory <ArrowRight size={12} />
