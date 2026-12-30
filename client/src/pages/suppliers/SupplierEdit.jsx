@@ -92,7 +92,9 @@ export default function SupplierEdit() {
   if (loading) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '840px' }}>
-        <div style={{ width: '120px', height: '24px' }} className="skeleton" />
+        <Link to="/suppliers" className="text-xs" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
+          <ArrowLeft size={13} /> Back to Suppliers
+        </Link>
         <div style={{ width: '280px', height: '36px' }} className="skeleton" />
         <div style={{ height: '340px' }} className="card skeleton" />
       </div>

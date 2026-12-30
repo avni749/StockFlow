@@ -87,19 +87,17 @@ export default function InventoryOverview() {
     });
   }, [inventoryStates, searchTerm, stockStatusFilter]);
 
-  if (loading) {
+  if (error && !overview && inventoryStates.length === 0) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ width: '220px', height: '32px' }} className="skeleton" />
-          <div style={{ width: '240px', height: '32px' }} className="skeleton" />
+      <div className="card state-container" style={{ margin: '32px auto', maxWidth: '460px' }}>
+        <div className="state-icon" style={{ color: 'var(--danger)', backgroundColor: 'var(--danger-bg)' }}>
+          <AlertTriangle size={20} />
         </div>
-        <div className="grid-kpi">
-          {[1, 2, 3, 4].map(i => (
-            <div key={i} style={{ height: '112px' }} className="card skeleton" />
-          ))}
-        </div>
-        <div style={{ height: '400px' }} className="card skeleton" />
+        <div className="state-title">Inventory Loading Error</div>
+        <div className="state-description">{error}</div>
+        <button onClick={fetchData} className="btn btn-primary btn-sm" style={{ marginTop: '8px' }}>
+          <RefreshCw size={13} /> Try again
+        </button>
       </div>
     );
   }
@@ -151,70 +149,70 @@ export default function InventoryOverview() {
       </div>
 
       {/* KPI Row - Uniform Heights */}
-      {overview && (
-        <div className="grid-kpi">
-          
-          <div className="kpi-card">
-            <div className="kpi-card-header">
-              <span className="kpi-title">Warehouse Stock</span>
-              <div className="kpi-icon-wrap">
-                <Boxes size={15} />
-              </div>
-            </div>
-            <div className="kpi-value">{overview.totalStock?.toLocaleString() || 0}</div>
-            <div className="kpi-subtitle">Total physical units on hand</div>
-          </div>
-
-          <div className="kpi-card">
-            <div className="kpi-card-header">
-              <span className="kpi-title">Available for Sale</span>
-              <div className="kpi-icon-wrap" style={{ color: 'var(--success)' }}>
-                <CheckCircle2 size={15} />
-              </div>
-            </div>
-            <div className="kpi-value" style={{ color: 'var(--success)' }}>
-              {overview.totalAvailable?.toLocaleString() || 0}
-            </div>
-            <div className="kpi-subtitle">Uncommitted stock ready to ship</div>
-          </div>
-
-          <div className="kpi-card">
-            <div className="kpi-card-header">
-              <span className="kpi-title">Customer Reserved</span>
-              <div className="kpi-icon-wrap" style={{ color: 'var(--warning)' }}>
-                <Clock size={15} />
-              </div>
-            </div>
-            <div className="kpi-value" style={{ color: (overview.totalReserved || 0) > 0 ? 'var(--warning)' : 'var(--text-primary)' }}>
-              {overview.totalReserved?.toLocaleString() || 0}
-            </div>
-            <div className="kpi-subtitle">Allocated to pending orders</div>
-          </div>
-
-          <div className="kpi-card" style={{
-            borderColor: (overview.lowStockCount || 0) > 0 ? 'var(--warning-border)' : 'var(--border-color)',
-            backgroundColor: (overview.lowStockCount || 0) > 0 ? 'rgba(232, 168, 78, 0.04)' : 'var(--bg-card)'
-          }}>
-            <div className="kpi-card-header">
-              <span className="kpi-title">Reorder Alerts</span>
-              <div className="kpi-icon-wrap" style={{
-                color: (overview.lowStockCount || 0) > 0 ? 'var(--warning)' : 'var(--text-muted)'
-              }}>
-                <AlertTriangle size={15} />
-              </div>
-            </div>
-            <div className="kpi-value" style={{
-              color: (overview.lowStockCount || 0) > 0 ? 'var(--warning)' : 'var(--text-primary)'
-            }}>
-              {overview.lowStockCount || 0}
-            </div>
-            <div className="kpi-subtitle">
-              <span>{(overview.lowStockCount || 0) > 0 ? 'SKUs below threshold' : 'All items sufficiently stocked'}</span>
+      <div className="grid-kpi">
+        
+        <div className="kpi-card">
+          <div className="kpi-card-header">
+            <span className="kpi-title">Warehouse Stock</span>
+            <div className="kpi-icon-wrap">
+              <Boxes size={15} />
             </div>
           </div>
-
+          <div className="kpi-value">
+            {loading && !overview ? <span className="skeleton" style={{ display: 'inline-block', width: '60px', height: '24px', borderRadius: '4px' }} /> : (overview?.totalStock?.toLocaleString() || 0)}
+          </div>
+          <div className="kpi-subtitle">Total physical units on hand</div>
         </div>
-      )}
+
+        <div className="kpi-card">
+          <div className="kpi-card-header">
+            <span className="kpi-title">Available for Sale</span>
+            <div className="kpi-icon-wrap" style={{ color: 'var(--success)' }}>
+              <CheckCircle2 size={15} />
+            </div>
+          </div>
+          <div className="kpi-value" style={{ color: 'var(--success)' }}>
+            {loading && !overview ? <span className="skeleton" style={{ display: 'inline-block', width: '60px', height: '24px', borderRadius: '4px' }} /> : (overview?.totalAvailable?.toLocaleString() || 0)}
+          </div>
+          <div className="kpi-subtitle">Uncommitted stock ready to ship</div>
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-card-header">
+            <span className="kpi-title">Customer Reserved</span>
+            <div className="kpi-icon-wrap" style={{ color: 'var(--warning)' }}>
+              <Clock size={15} />
+            </div>
+          </div>
+          <div className="kpi-value" style={{ color: (overview?.totalReserved || 0) > 0 ? 'var(--warning)' : 'var(--text-primary)' }}>
+            {loading && !overview ? <span className="skeleton" style={{ display: 'inline-block', width: '60px', height: '24px', borderRadius: '4px' }} /> : (overview?.totalReserved?.toLocaleString() || 0)}
+          </div>
+          <div className="kpi-subtitle">Allocated to pending orders</div>
+        </div>
+
+        <div className="kpi-card" style={{
+          borderColor: (overview?.lowStockCount || 0) > 0 ? 'var(--warning-border)' : 'var(--border-color)',
+          backgroundColor: (overview?.lowStockCount || 0) > 0 ? 'rgba(232, 168, 78, 0.04)' : 'var(--bg-card)'
+        }}>
+          <div className="kpi-card-header">
+            <span className="kpi-title">Reorder Alerts</span>
+            <div className="kpi-icon-wrap" style={{
+              color: (overview?.lowStockCount || 0) > 0 ? 'var(--warning)' : 'var(--text-muted)'
+            }}>
+              <AlertTriangle size={15} />
+            </div>
+          </div>
+          <div className="kpi-value" style={{
+            color: (overview?.lowStockCount || 0) > 0 ? 'var(--warning)' : 'var(--text-primary)'
+          }}>
+            {loading && !overview ? <span className="skeleton" style={{ display: 'inline-block', width: '40px', height: '24px', borderRadius: '4px' }} /> : (overview?.lowStockCount || 0)}
+          </div>
+          <div className="kpi-subtitle">
+            <span>{(overview?.lowStockCount || 0) > 0 ? 'SKUs below threshold' : 'All items sufficiently stocked'}</span>
+          </div>
+        </div>
+
+      </div>
 
       {/* Filter and Search Bar - Clean Single Toolbar */}
       <div className="card" style={{ padding: '12px 16px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -256,7 +254,13 @@ export default function InventoryOverview() {
 
       {/* Main Inventory Table */}
       <div className="table-container">
-        {filteredInventory.length === 0 ? (
+        {loading ? (
+          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {[1, 2, 3, 4, 5].map(i => (
+              <div key={i} style={{ height: '38px', borderRadius: '4px' }} className="skeleton" />
+            ))}
+          </div>
+        ) : filteredInventory.length === 0 ? (
           <div className="state-container" style={{ padding: '40px 20px' }}>
             <div className="state-icon" style={{ width: '40px', height: '40px' }}>
               <Package size={20} />

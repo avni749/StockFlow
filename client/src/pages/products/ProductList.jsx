@@ -127,20 +127,7 @@ export default function ProductList() {
     });
   }, [products, searchTerm, statusFilter, categoryFilter]);
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ width: '220px', height: '32px' }} className="skeleton" />
-          <div style={{ width: '130px', height: '32px' }} className="skeleton" />
-        </div>
-        <div style={{ height: '48px' }} className="card skeleton" />
-        <div style={{ height: '400px' }} className="card skeleton" />
-      </div>
-    );
-  }
-
-  if (error) {
+  if (error && products.length === 0) {
     return (
       <div className="card state-container" style={{ margin: '32px auto', maxWidth: '460px' }}>
         <div className="state-icon" style={{ color: 'var(--danger)', backgroundColor: 'var(--danger-bg)' }}>
@@ -235,7 +222,13 @@ export default function ProductList() {
 
       {/* Product Table Container */}
       <div className="table-container">
-        {filteredProducts.length === 0 ? (
+        {loading ? (
+          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {[1, 2, 3, 4, 5].map(i => (
+              <div key={i} style={{ height: '38px', borderRadius: '4px' }} className="skeleton" />
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div className="state-container" style={{ padding: '40px 20px' }}>
             <div className="state-icon" style={{ width: '40px', height: '40px' }}>
               <Package size={20} />

@@ -175,7 +175,7 @@ export default function AnalyticsHome() {
             </div>
           </div>
           <div className="kpi-value" style={{ marginTop: '8px', marginBottom: 0 }}>
-            ${salesData ? Number(salesData.grossRevenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+            {loadingSales ? <span className="skeleton" style={{ display: 'inline-block', width: '80px', height: '24px', borderRadius: '4px' }} /> : `$${salesData ? Number(salesData.grossRevenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}`}
           </div>
           <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '4px' }}>
             Sum of fully paid storefront orders
@@ -193,7 +193,7 @@ export default function AnalyticsHome() {
             </div>
           </div>
           <div className="kpi-value" style={{ marginTop: '8px', marginBottom: 0 }}>
-            {salesData ? Number(salesData.totalOrders || 0).toLocaleString() : '0'}
+            {loadingSales ? <span className="skeleton" style={{ display: 'inline-block', width: '50px', height: '24px', borderRadius: '4px' }} /> : (salesData ? Number(salesData.totalOrders || 0).toLocaleString() : '0')}
           </div>
           <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '4px' }}>
             All customer checkout attempts
@@ -211,7 +211,7 @@ export default function AnalyticsHome() {
             </div>
           </div>
           <div className="kpi-value" style={{ marginTop: '8px', marginBottom: 0 }}>
-            {salesData ? Number(salesData.paidOrders || 0).toLocaleString() : '0'}
+            {loadingSales ? <span className="skeleton" style={{ display: 'inline-block', width: '50px', height: '24px', borderRadius: '4px' }} /> : (salesData ? Number(salesData.paidOrders || 0).toLocaleString() : '0')}
           </div>
           <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '4px' }}>
             Completed transactions
@@ -229,7 +229,7 @@ export default function AnalyticsHome() {
             </div>
           </div>
           <div className="kpi-value" style={{ marginTop: '8px', marginBottom: 0 }}>
-            {salesData ? Number(salesData.pendingOrders || 0).toLocaleString() : '0'}
+            {loadingSales ? <span className="skeleton" style={{ display: 'inline-block', width: '50px', height: '24px', borderRadius: '4px' }} /> : (salesData ? Number(salesData.pendingOrders || 0).toLocaleString() : '0')}
           </div>
           <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '4px' }}>
             Active checkout holds
@@ -252,7 +252,13 @@ export default function AnalyticsHome() {
           </span>
         </div>
 
-        {topProducts.length === 0 ? (
+        {loadingSales ? (
+          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} style={{ height: '32px', borderRadius: '4px' }} className="skeleton" />
+            ))}
+          </div>
+        ) : topProducts.length === 0 ? (
           <div className="state-container" style={{ padding: '36px 20px' }}>
             <div className="state-icon" style={{ width: '38px', height: '38px' }}>
               <Package size={18} />

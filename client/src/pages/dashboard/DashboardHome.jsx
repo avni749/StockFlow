@@ -70,28 +70,12 @@ export default function DashboardHome() {
     return 'Good evening';
   };
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ width: '240px', height: '32px' }} className="skeleton" />
-          <div style={{ width: '160px', height: '32px' }} className="skeleton" />
-        </div>
-        <div className="grid-kpi">
-          {[1, 2, 3, 4].map(i => (
-            <div key={i} style={{ height: '112px' }} className="card skeleton" />
-          ))}
-        </div>
-        <div style={{ height: '72px' }} className="card skeleton" />
-        <div className="grid-2col">
-          <div style={{ height: '320px' }} className="card skeleton" />
-          <div style={{ height: '320px' }} className="card skeleton" />
-        </div>
-      </div>
-    );
-  }
+  const totalStockCount = stock?.totalStock || (Number(stock?.totalAvailable || 0) + Number(stock?.totalReserved || 0));
+  const availablePct = totalStockCount > 0 ? Math.round(((stock?.totalAvailable || 0) / totalStockCount) * 100) : 0;
+  const reservedPct = totalStockCount > 0 ? Math.round(((stock?.totalReserved || 0) / totalStockCount) * 100) : 0;
+  const lowStockCount = Number(stock?.lowStockCount || 0);
 
-  if (error) {
+  if (error && !stock) {
     return (
       <div className="card state-container" style={{ margin: '32px auto', maxWidth: '460px' }}>
         <div className="state-icon" style={{ color: 'var(--danger)', backgroundColor: 'var(--danger-bg)' }}>
@@ -105,11 +89,6 @@ export default function DashboardHome() {
       </div>
     );
   }
-
-  const totalStockCount = stock?.totalStock || (Number(stock?.totalAvailable || 0) + Number(stock?.totalReserved || 0));
-  const availablePct = totalStockCount > 0 ? Math.round(((stock?.totalAvailable || 0) / totalStockCount) * 100) : 0;
-  const reservedPct = totalStockCount > 0 ? Math.round(((stock?.totalReserved || 0) / totalStockCount) * 100) : 0;
-  const lowStockCount = Number(stock?.lowStockCount || 0);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -197,7 +176,9 @@ export default function DashboardHome() {
               <Boxes size={15} />
             </div>
           </div>
-          <div className="kpi-value">{totalStockCount.toLocaleString()}</div>
+          <div className="kpi-value">
+            {loading ? <span className="skeleton" style={{ display: 'inline-block', width: '70px', height: '24px', borderRadius: '4px' }} /> : totalStockCount.toLocaleString()}
+          </div>
           <div className="kpi-subtitle">
             <span>Overall physical stock in warehouse</span>
           </div>
@@ -212,7 +193,7 @@ export default function DashboardHome() {
             </div>
           </div>
           <div className="kpi-value" style={{ color: totalStockCount > 0 ? 'var(--success)' : 'var(--text-primary)' }}>
-            {(stock?.totalAvailable || 0).toLocaleString()}
+            {loading ? <span className="skeleton" style={{ display: 'inline-block', width: '70px', height: '24px', borderRadius: '4px' }} /> : (stock?.totalAvailable || 0).toLocaleString()}
           </div>
           <div className="kpi-subtitle">
             {totalStockCount > 0 ? (
@@ -232,7 +213,7 @@ export default function DashboardHome() {
             </div>
           </div>
           <div className="kpi-value" style={{ color: reservedPct > 0 ? 'var(--warning)' : 'var(--text-primary)' }}>
-            {(stock?.totalReserved || 0).toLocaleString()}
+            {loading ? <span className="skeleton" style={{ display: 'inline-block', width: '70px', height: '24px', borderRadius: '4px' }} /> : (stock?.totalReserved || 0).toLocaleString()}
           </div>
           <div className="kpi-subtitle">
             {totalStockCount > 0 ? (
@@ -259,7 +240,7 @@ export default function DashboardHome() {
           <div className="kpi-value" style={{
             color: lowStockCount > 0 ? 'var(--warning)' : 'var(--text-primary)'
           }}>
-            {lowStockCount}
+            {loading ? <span className="skeleton" style={{ display: 'inline-block', width: '50px', height: '24px', borderRadius: '4px' }} /> : lowStockCount}
           </div>
           <div className="kpi-subtitle">
             <span>{lowStockCount > 0 ? 'Action required: reorder' : 'Healthy inventory state'}</span>
@@ -275,7 +256,7 @@ export default function DashboardHome() {
             </div>
           </div>
           <div className="kpi-value">
-            ${(sales?.grossRevenue || 0).toFixed(2)}
+            {loading ? <span className="skeleton" style={{ display: 'inline-block', width: '70px', height: '24px', borderRadius: '4px' }} /> : `$${(sales?.grossRevenue || 0).toFixed(2)}`}
           </div>
           <div className="kpi-subtitle">
             {Number(sales?.paidOrders || 0) > 0 ? (
@@ -379,7 +360,13 @@ export default function DashboardHome() {
             </Link>
           </div>
 
-          {(!topSelling?.topProducts || topSelling.topProducts.length === 0) ? (
+          {loading ? (
+            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {[1, 2, 3].map(i => (
+                <div key={i} style={{ height: '34px', borderRadius: '4px' }} className="skeleton" />
+              ))}
+            </div>
+          ) : (!topSelling?.topProducts || topSelling.topProducts.length === 0) ? (
             <div className="state-container" style={{ padding: '24px 16px', minHeight: '160px' }}>
               <div className="state-icon" style={{ width: '32px', height: '32px' }}>
                 <ShoppingBag size={16} />
@@ -438,7 +425,13 @@ export default function DashboardHome() {
             </Link>
           </div>
 
-          {!recentOrders || recentOrders.length === 0 ? (
+          {loading ? (
+            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {[1, 2, 3].map(i => (
+                <div key={i} style={{ height: '34px', borderRadius: '4px' }} className="skeleton" />
+              ))}
+            </div>
+          ) : (!recentOrders || recentOrders.length === 0) ? (
             <div className="state-container" style={{ padding: '24px 16px', minHeight: '160px' }}>
               <div className="state-icon" style={{ width: '32px', height: '32px' }}>
                 <Package size={16} />

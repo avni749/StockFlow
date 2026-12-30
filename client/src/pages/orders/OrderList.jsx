@@ -82,18 +82,6 @@ export default function OrderList() {
     return id.includes(term) || email.includes(term) || name.includes(term);
   });
 
-  if (loading && orders.length === 0) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ width: '220px', height: '32px' }} className="skeleton" />
-          <div style={{ width: '100px', height: '32px' }} className="skeleton" />
-        </div>
-        <div style={{ height: '40px' }} className="card skeleton" />
-        <div style={{ height: '360px' }} className="card skeleton" />
-      </div>
-    );
-  }
 
   if (error && orders.length === 0) {
     return (
@@ -193,7 +181,13 @@ export default function OrderList() {
 
       {/* Orders Table Container */}
       <div className="table-container">
-        {displayOrders.length === 0 ? (
+        {loading ? (
+          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {[1, 2, 3, 4, 5].map(i => (
+              <div key={i} style={{ height: '38px', borderRadius: '4px' }} className="skeleton" />
+            ))}
+          </div>
+        ) : displayOrders.length === 0 ? (
           <div className="state-container" style={{ padding: '36px 20px' }}>
             <div className="state-icon" style={{ width: '38px', height: '38px' }}>
               <ShoppingBag size={18} />

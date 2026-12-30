@@ -41,7 +41,9 @@ export default function MovementDetails() {
   if (loading) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '680px' }}>
-        <div style={{ width: '140px', height: '24px' }} className="skeleton" />
+        <Link to="/inventory-movements" className="text-xs" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
+          <ArrowLeft size={13} /> Back to Movements
+        </Link>
         <div style={{ width: '260px', height: '36px' }} className="skeleton" />
         <div style={{ height: '280px' }} className="card skeleton" />
       </div>

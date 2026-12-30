@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../api/apiClient';
 import { Package, ShieldAlert, CheckCircle2, ArrowRight } from 'lucide-react';
@@ -17,7 +17,8 @@ export default function Register() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const { user } = useAuth();
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
@@ -40,11 +41,19 @@ export default function Register() {
       });
       if (!res.ok) throw res;
       
-      setSuccess('Business workspace provisioned successfully. You can now sign in.');
-      setFormData({ businessName: '', slug: '', name: '', email: '', password: '' });
+      setSuccess('Workspace created successfully! Signing you into your dashboard...');
+      
+      const loginRes = await login(formData.email, formData.password);
+      if (loginRes.success) {
+        navigate('/dashboard', { replace: true });
+      } else {
+        setSuccess('Workspace created successfully! Redirecting to sign in...');
+        setTimeout(() => {
+          navigate('/login', { replace: true });
+        }, 1200);
+      }
     } catch (err) {
       setError(err.message || 'Registration failed');
-    } finally {
       setLoadingState(false);
     }
   };

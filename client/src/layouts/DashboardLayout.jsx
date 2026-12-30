@@ -157,10 +157,33 @@ export default function DashboardLayout() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: collapsed && !mobileOpen ? 'center' : 'space-between',
-          padding: collapsed && !mobileOpen ? '0' : '0 20px',
+          padding: collapsed && !mobileOpen ? '0' : '0 16px',
           borderBottom: '1px solid var(--border-color)'
         }}>
-          {(!collapsed || mobileOpen) && (
+          {collapsed && !mobileOpen ? (
+            <button
+              onClick={() => setCollapsed(false)}
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                backgroundColor: 'var(--copper-primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--on-copper)',
+                fontWeight: '700',
+                fontSize: '15px',
+                border: 'none',
+                cursor: 'pointer',
+                padding: 0
+              }}
+            >
+              SF
+            </button>
+          ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div style={{
                 width: '32px',
@@ -172,7 +195,7 @@ export default function DashboardLayout() {
                 justifyContent: 'center',
                 color: 'var(--on-copper)',
                 fontWeight: '700',
-                fontSize: '16px'
+                fontSize: '15px'
               }}>
                 SF
               </div>
@@ -183,7 +206,7 @@ export default function DashboardLayout() {
             </div>
           )}
 
-          {mobileOpen && (
+          {mobileOpen ? (
             <button
               onClick={() => setMobileOpen(false)}
               title="Close Navigation"
@@ -192,7 +215,17 @@ export default function DashboardLayout() {
             >
               <X size={18} />
             </button>
-          )}
+          ) : !collapsed ? (
+            <button
+              onClick={() => setCollapsed(true)}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+              className="btn-icon"
+              style={{ border: 'none' }}
+            >
+              <Menu size={16} />
+            </button>
+          ) : null}
         </div>
 
         {/* Navigation Groups */}
@@ -361,13 +394,19 @@ export default function DashboardLayout() {
           top: 0,
           zIndex: 80
         }}>
-          {/* Left: Mobile hamburger & Breadcrumb */}
+          {/* Left: Sidebar Toggle & Breadcrumb */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <button
-              onClick={() => setMobileOpen(true)}
+              onClick={() => {
+                if (window.innerWidth < 1024) {
+                  setMobileOpen(prev => !prev);
+                } else {
+                  setCollapsed(prev => !prev);
+                }
+              }}
               className="btn-icon"
-              style={{ display: window.innerWidth < 1024 ? 'flex' : 'none' }}
-              title="Open Navigation"
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label="Toggle sidebar"
             >
               <Menu size={18} />
             </button>

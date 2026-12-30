@@ -63,7 +63,9 @@ export default function StaffEdit() {
   if (loading) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '640px' }}>
-        <div style={{ width: '140px', height: '24px' }} className="skeleton" />
+        <Link to="/settings" className="text-xs" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
+          <ArrowLeft size={13} /> Back to Settings
+        </Link>
         <div style={{ width: '240px', height: '36px' }} className="skeleton" />
         <div style={{ height: '240px' }} className="card skeleton" />
       </div>

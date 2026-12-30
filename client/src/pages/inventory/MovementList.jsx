@@ -52,18 +52,6 @@ export default function MovementList() {
     });
   }, [movements, searchTerm, typeFilter]);
 
-  if (loading && movements.length === 0) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ width: '220px', height: '32px' }} className="skeleton" />
-          <div style={{ width: '100px', height: '32px' }} className="skeleton" />
-        </div>
-        <div style={{ height: '48px' }} className="card skeleton" />
-        <div style={{ height: '380px' }} className="card skeleton" />
-      </div>
-    );
-  }
 
   if (error && movements.length === 0) {
     return (
@@ -144,7 +132,13 @@ export default function MovementList() {
 
       {/* Ledger Table Container */}
       <div className="table-container">
-        {filteredMovements.length === 0 ? (
+        {loading ? (
+          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {[1, 2, 3, 4, 5].map(i => (
+              <div key={i} style={{ height: '38px', borderRadius: '4px' }} className="skeleton" />
+            ))}
+          </div>
+        ) : filteredMovements.length === 0 ? (
           <div className="state-container" style={{ padding: '36px 20px' }}>
             <div className="state-icon" style={{ width: '38px', height: '38px' }}>
               <Activity size={18} />

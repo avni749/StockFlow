@@ -107,7 +107,9 @@ export default function PurchaseDetails() {
   if (loading) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '920px' }}>
-        <div style={{ width: '120px', height: '24px' }} className="skeleton" />
+        <Link to="/purchases" className="text-xs" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
+          <ArrowLeft size={13} /> Back to Purchase Orders
+        </Link>
         <div style={{ width: '300px', height: '40px' }} className="skeleton" />
         <div style={{ height: '360px' }} className="card skeleton" />
       </div>

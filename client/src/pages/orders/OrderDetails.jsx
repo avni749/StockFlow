@@ -44,7 +44,9 @@ export default function OrderDetails() {
   if (loading) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '1080px' }}>
-        <div style={{ width: '140px', height: '24px' }} className="skeleton" />
+        <Link to="/orders" className="text-xs" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
+          <ArrowLeft size={13} /> Back to Orders
+        </Link>
         <div style={{ width: '280px', height: '36px' }} className="skeleton" />
         <div style={{ height: '360px' }} className="card skeleton" />
       </div>
