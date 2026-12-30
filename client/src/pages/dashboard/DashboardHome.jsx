@@ -20,6 +20,7 @@ import Badge from '../../components/ui/Badge';
 
 export default function DashboardHome() {
   const { user } = useAuth();
+  const isAdmin = user?.role === 'BUSINESS_ADMIN';
 
   const [stock, setStock] = useState(null);
   const [sales, setSales] = useState(null);
@@ -34,21 +35,32 @@ export default function DashboardHome() {
       setLoading(true);
       setError(null);
 
-      const [stockRes, salesRes, topRes, ordersRes] = await Promise.all([
+      const requests = [
         apiFetch('/business/insights/stock-overview'),
-        apiFetch('/business/insights/sales'),
-        apiFetch('/business/insights/top-selling?limit=5'),
         apiFetch('/business/orders?limit=5')
-      ]);
+      ];
+      if (isAdmin) {
+        requests.push(
+          apiFetch('/business/insights/sales'),
+          apiFetch('/business/insights/top-selling?limit=5')
+        );
+      }
 
-      if (!stockRes.ok || !salesRes.ok || !topRes.ok || !ordersRes.ok) {
+      const [stockRes, ordersRes, salesRes, topRes] = await Promise.all(requests);
+
+      if (!stockRes.ok || !ordersRes.ok || (isAdmin && (!salesRes.ok || !topRes.ok))) {
         throw new Error('Failed to retrieve inventory and sales metrics');
       }
 
       setStock(await stockRes.json());
-      setSales(await salesRes.json());
-      setTopSelling(await topRes.json());
-      
+      if (isAdmin) {
+        setSales(await salesRes.json());
+        setTopSelling(await topRes.json());
+      } else {
+        setSales(null);
+        setTopSelling([]);
+      }
+
       const ordersData = await ordersRes.json();
       setRecentOrders(ordersData.orders || []);
     } catch (err) {
@@ -248,6 +260,7 @@ export default function DashboardHome() {
         </div>
 
         {/* Gross Sales Revenue */}
+        {isAdmin && (
         <div className="kpi-card">
           <div className="kpi-card-header">
             <span className="kpi-title">Confirmed Revenue</span>
@@ -266,6 +279,7 @@ export default function DashboardHome() {
             )}
           </div>
         </div>
+        )}
 
       </div>
 
@@ -343,6 +357,7 @@ export default function DashboardHome() {
       <div className="grid-2col">
         
         {/* Top Selling Products */}
+        {isAdmin && (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{
             padding: '12px 16px',
@@ -405,6 +420,7 @@ export default function DashboardHome() {
             </div>
           )}
         </div>
+        )}
 
         {/* Recent Orders */}
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
