@@ -5,7 +5,7 @@ const ALLOWED_STATUSES = ['PENDING_PAYMENT', 'PAID', 'CANCELLED', 'EXPIRED'];
 
 const getOrders = async (req, res, next) => {
   try {
-    const { status, page = 1, limit = 20 } = req.query;
+    const { status, paymentNeedsReview, page = 1, limit = 20 } = req.query;
 
     const query = { tenantId: req.user.tenantId };
 
@@ -15,6 +15,14 @@ const getOrders = async (req, res, next) => {
         throw new Error('Invalid status filter provided');
       }
       query.status = status;
+    }
+
+    if (paymentNeedsReview === 'true') {
+      const reviewOrderIds = await PaymentTransaction.distinct('orderId', {
+        tenantId: req.user.tenantId,
+        status: 'MANUAL_RESOLUTION'
+      });
+      query._id = { $in: reviewOrderIds };
     }
 
     const pageNum = parseInt(page, 10) > 0 ? parseInt(page, 10) : 1;
@@ -28,8 +36,23 @@ const getOrders = async (req, res, next) => {
       .limit(limitNum)
       .populate('items.productId', 'name SKU');
 
+    const orderIds = orders.map((o) => o._id);
+    const reviewIds = orderIds.length > 0
+      ? await PaymentTransaction.distinct('orderId', {
+          tenantId: req.user.tenantId,
+          orderId: { $in: orderIds },
+          status: 'MANUAL_RESOLUTION'
+        })
+      : [];
+    const reviewSet = new Set(reviewIds.map((id) => String(id)));
+
+    const ordersWithReview = orders.map((o) => ({
+      ...o.toObject(),
+      paymentNeedsReview: reviewSet.has(String(o._id))
+    }));
+
     res.json({
-      orders,
+      orders: ordersWithReview,
       pagination: {
         page: pageNum,
         limit: limitNum,
@@ -54,7 +77,16 @@ const getOrder = async (req, res, next) => {
       throw new Error('Order not found');
     }
 
-    const paymentTx = await PaymentTransaction.findOne({ orderId: order._id });
+    const manualTx = await PaymentTransaction.findOne({
+      orderId: order._id,
+      tenantId: req.user.tenantId,
+      status: 'MANUAL_RESOLUTION'
+    });
+
+    const paymentTx = manualTx || await PaymentTransaction.findOne({
+      orderId: order._id,
+      tenantId: req.user.tenantId
+    }).sort({ createdAt: -1 });
 
     let paymentSummary = null;
     if (paymentTx) {
@@ -81,6 +113,7 @@ const getOrder = async (req, res, next) => {
       expiresAt: order.expiresAt,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
+      paymentNeedsReview: Boolean(manualTx),
       payment: paymentSummary
     };
 

@@ -215,7 +215,7 @@ export default function PurchaseDetails() {
             <div className="flex-between">
               <span className="text-sm">Total Purchase Cost</span>
               <span style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
-                ${Number(purchase.totalCost || 0).toFixed(2)}
+                ₹{Number(purchase.totalCost || 0).toFixed(2)}
               </span>
             </div>
 
@@ -281,10 +281,10 @@ export default function PurchaseDetails() {
                       {item.quantity}
                     </td>
                     <td style={{ textAlign: 'right' }} className="td-mono">
-                      ${Number(item.purchasePrice || 0).toFixed(2)}
+                      ₹{Number(item.purchasePrice || 0).toFixed(2)}
                     </td>
                     <td style={{ textAlign: 'right', fontWeight: '600' }} className="td-mono">
-                      ${lineTotal.toFixed(2)}
+                      ₹{lineTotal.toFixed(2)}
                     </td>
                   </tr>
                 );

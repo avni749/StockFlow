@@ -15,6 +15,7 @@ export default function OrderList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = parseInt(searchParams.get('page') || '1', 10);
   const statusFilter = searchParams.get('status') || '';
+  const needsReviewFilter = searchParams.get('paymentNeedsReview') === 'true';
 
   const [orders, setOrders] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0, limit: 20 });
@@ -29,6 +30,7 @@ export default function OrderList() {
 
       let url = `/business/orders?page=${currentPage}&limit=20`;
       if (statusFilter) url += `&status=${statusFilter}`;
+      if (needsReviewFilter) url += '&paymentNeedsReview=true';
 
       const res = await apiFetch(url);
       if (!res.ok) throw new Error('Failed to load customer orders');
@@ -45,7 +47,7 @@ export default function OrderList() {
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, statusFilter]);
+  }, [currentPage, statusFilter, needsReviewFilter]);
 
   const handlePageChange = (newPage) => {
     if (newPage >= 1 && newPage <= pagination.totalPages) {
@@ -56,10 +58,16 @@ export default function OrderList() {
     }
   };
 
-  const handleTabClick = (status) => {
+  const handleTabClick = (tab) => {
     setSearchParams(prev => {
-      if (status) prev.set('status', status);
-      else prev.delete('status');
+      if (tab.value === 'NEEDS_REVIEW') {
+        prev.delete('status');
+        prev.set('paymentNeedsReview', 'true');
+      } else {
+        prev.delete('paymentNeedsReview');
+        if (tab.value) prev.set('status', tab.value);
+        else prev.delete('status');
+      }
       prev.set('page', '1');
       return prev;
     });
@@ -67,6 +75,7 @@ export default function OrderList() {
 
   const tabs = [
     { label: 'All Orders', value: '' },
+    { label: 'Needs review', value: 'NEEDS_REVIEW' },
     { label: 'Paid', value: 'PAID' },
     { label: 'Pending Payment', value: 'PENDING_PAYMENT' },
     { label: 'Cancelled', value: 'CANCELLED' },
@@ -136,11 +145,13 @@ export default function OrderList() {
         }}
       >
         {tabs.map((tab) => {
-          const isActive = statusFilter === tab.value;
+          const isActive = tab.value === 'NEEDS_REVIEW'
+            ? needsReviewFilter
+            : (!needsReviewFilter && statusFilter === tab.value);
           return (
             <button
               key={tab.value}
-              onClick={() => handleTabClick(tab.value)}
+              onClick={() => handleTabClick(tab)}
               style={{
                 background: 'none',
                 border: 'none',
@@ -257,10 +268,15 @@ export default function OrderList() {
                         </span>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: '600' }} className="td-mono">
-                        ${Number(order.totalAmount || 0).toFixed(2)}
+                        ₹{Number(order.totalAmount || 0).toFixed(2)}
                       </td>
                       <td>
-                        <Badge status={order.status} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <Badge status={order.status} />
+                          {order.paymentNeedsReview && (
+                            <Badge status="WARNING">Needs review</Badge>
+                          )}
+                        </div>
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <Link

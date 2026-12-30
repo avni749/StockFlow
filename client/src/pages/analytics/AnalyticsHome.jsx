@@ -175,7 +175,7 @@ export default function AnalyticsHome() {
             </div>
           </div>
           <div className="kpi-value" style={{ marginTop: '8px', marginBottom: 0 }}>
-            {loadingSales ? <span className="skeleton" style={{ display: 'inline-block', width: '80px', height: '24px', borderRadius: '4px' }} /> : `$${salesData ? Number(salesData.grossRevenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}`}
+            {loadingSales ? <span className="skeleton" style={{ display: 'inline-block', width: '80px', height: '24px', borderRadius: '4px' }} /> : `₹${salesData ? Number(salesData.grossRevenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}`}
           </div>
           <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '4px' }}>
             Sum of fully paid storefront orders
@@ -289,7 +289,7 @@ export default function AnalyticsHome() {
                         <strong style={{ color: 'var(--text-primary)' }}>{sold}</strong> {sold === 1 ? 'unit' : 'units'} sold
                       </span>
                       <span className="td-mono text-xs" style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                        ${rev.toFixed(2)}
+                        ₹{rev.toFixed(2)}
                       </span>
                     </div>
                   </div>

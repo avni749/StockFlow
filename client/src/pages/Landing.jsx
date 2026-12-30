@@ -171,7 +171,7 @@ export default function Landing() {
                 </div>
                 <div className="kpi-card" style={{ padding: '10px 12px', minHeight: '80px' }}>
                   <div className="kpi-title" style={{ fontSize: '11px' }}>Gross Revenue</div>
-                  <div className="kpi-value" style={{ fontSize: '18px', color: 'var(--accent-primary)' }}>$84,210.00</div>
+                  <div className="kpi-value" style={{ fontSize: '18px', color: 'var(--accent-primary)' }}>₹84,210.00</div>
                   <div className="kpi-subtitle" style={{ fontSize: '10.5px' }}>148 confirmed orders</div>
                 </div>
               </div>

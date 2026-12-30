@@ -256,7 +256,7 @@ export default function DashboardHome() {
             </div>
           </div>
           <div className="kpi-value">
-            {loading ? <span className="skeleton" style={{ display: 'inline-block', width: '70px', height: '24px', borderRadius: '4px' }} /> : `$${(sales?.grossRevenue || 0).toFixed(2)}`}
+            {loading ? <span className="skeleton" style={{ display: 'inline-block', width: '70px', height: '24px', borderRadius: '4px' }} /> : `₹${(sales?.grossRevenue || 0).toFixed(2)}`}
           </div>
           <div className="kpi-subtitle">
             {Number(sales?.paidOrders || 0) > 0 ? (
@@ -397,7 +397,7 @@ export default function DashboardHome() {
                         <span className="badge badge-success">{p.totalSold} sold</span>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: '600' }} className="td-mono">
-                        ${(p.totalRevenue || 0).toFixed(2)}
+                        ₹{(p.totalRevenue || 0).toFixed(2)}
                       </td>
                     </tr>
                   ))}
@@ -466,7 +466,7 @@ export default function DashboardHome() {
                         <Badge status={order.status} />
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: '600' }} className="td-mono">
-                        ${order.totalAmount?.toFixed(2)}
+                        ₹{order.totalAmount?.toFixed(2)}
                       </td>
                     </tr>
                   ))}

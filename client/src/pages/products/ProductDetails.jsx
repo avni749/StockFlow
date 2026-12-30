@@ -240,7 +240,7 @@ export default function ProductDetails() {
             <div className="flex-between">
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Unit Selling Price</span>
               <span className="td-mono" style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)' }}>
-                ${Number(product.sellingPrice || 0).toFixed(2)}
+                ₹{Number(product.sellingPrice || 0).toFixed(2)}
               </span>
             </div>
 

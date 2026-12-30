@@ -291,7 +291,7 @@ export default function PurchaseCreate() {
                       {/* TOTAL */}
                       <td style={{ textAlign: 'right' }} className="td-mono">
                         <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                          ${lineTotal.toFixed(2)}
+                          ₹{lineTotal.toFixed(2)}
                         </span>
                       </td>
 
@@ -337,7 +337,7 @@ export default function PurchaseCreate() {
               Order Total:
             </span>
             <span style={{ fontSize: '20px', fontWeight: '700', color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
-              ${orderTotal.toFixed(2)}
+              ₹{orderTotal.toFixed(2)}
             </span>
           </div>
         </div>

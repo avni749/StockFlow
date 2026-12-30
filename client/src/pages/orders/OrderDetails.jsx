@@ -91,9 +91,12 @@ export default function OrderDetails() {
       {/* Header bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <h1 className="page-title">Order #{order._id.slice(-6).toUpperCase()}</h1>
             <Badge status={order.status} />
+            {order.paymentNeedsReview && (
+              <Badge status="WARNING">Needs review</Badge>
+            )}
           </div>
           <div className="text-xs" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', color: 'var(--text-muted)' }}>
             <Calendar size={13} />
@@ -104,7 +107,7 @@ export default function OrderDetails() {
         <div style={{ textAlign: 'right' }}>
           <span className="text-xs" style={{ color: 'var(--text-muted)', display: 'block' }}>Order Total</span>
           <div className="td-mono" style={{ fontSize: '24px', fontWeight: '700', color: 'var(--text-primary)' }}>
-            ${Number(order.totalAmount || 0).toFixed(2)}
+            ₹{Number(order.totalAmount || 0).toFixed(2)}
           </div>
         </div>
       </div>
@@ -165,10 +168,10 @@ export default function OrderDetails() {
                         {item.quantity || 1}
                       </td>
                       <td style={{ textAlign: 'right' }} className="td-mono">
-                        ${Number(item.price || item.sellingPrice || 0).toFixed(2)}
+                        ₹{Number(item.price || item.sellingPrice || 0).toFixed(2)}
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: '600' }} className="td-mono">
-                        ${lineTotal.toFixed(2)}
+                        ₹{lineTotal.toFixed(2)}
                       </td>
                     </tr>
                   );
@@ -224,6 +227,12 @@ export default function OrderDetails() {
                 <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Status</span>
                 <Badge status={order.status} />
               </div>
+
+              {order.paymentNeedsReview && (
+                <div style={{ backgroundColor: 'rgba(245, 158, 11, 0.1)', border: '1px solid var(--warning, #F59E0B)', padding: '12px', borderRadius: 'var(--radius-sm)', color: 'var(--warning, #F59E0B)', fontSize: '12.5px', lineHeight: 1.5 }}>
+                  This order has a late or conflicting payment marked for manual resolution. Please check the payment in Razorpay and contact the customer.
+                </div>
+              )}
 
               {order.payment && (
                 <div className="flex-between">

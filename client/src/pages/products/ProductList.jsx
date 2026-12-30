@@ -301,7 +301,7 @@ export default function ProductList() {
                       </span>
                     </td>
                     <td style={{ textAlign: 'right' }} className="td-mono">
-                      ${Number(p.sellingPrice || 0).toFixed(2)}
+                      ₹{Number(p.sellingPrice || 0).toFixed(2)}
                     </td>
                     <td style={{ textAlign: 'right' }} className="td-mono">
                       <span style={{ color: 'var(--text-secondary)' }}>

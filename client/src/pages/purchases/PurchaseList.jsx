@@ -215,7 +215,7 @@ export default function PurchaseList() {
                         </span>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: '600' }} className="td-mono">
-                        ${Number(p.totalCost || 0).toFixed(2)}
+                        ₹{Number(p.totalCost || 0).toFixed(2)}
                       </td>
                       <td>
                         <Badge status={p.status} />
