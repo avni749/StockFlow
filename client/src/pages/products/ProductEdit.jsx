@@ -30,7 +30,7 @@ export default function ProductEdit() {
         const res = await apiFetch(`/business/products/${productId}`);
         if (!res.ok) {
           if (res.status === 404) throw new Error('Product not found in this catalog.');
-          throw new Error('Failed to load product specifications.');
+          throw new Error('Failed to load product details.');
         }
         const data = await res.json();
         const p = data.product;
@@ -88,7 +88,7 @@ export default function ProductEdit() {
       const data = await res.json();
       
       if (!res.ok) {
-        throw new Error(data.message || 'Failed to update product specifications.');
+        throw new Error(data.message || 'Failed to update product details.');
       }
 
       navigate(`/products/${productId}`);
@@ -141,7 +141,6 @@ export default function ProductEdit() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '880px' }}>
-      {/* Back Link */}
       <div>
         <Link
           to={`/products/${productId}`}
@@ -158,10 +157,9 @@ export default function ProductEdit() {
         </Link>
       </div>
 
-      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <h1 className="page-title">Edit Product Specifications</h1>
+          <h1 className="page-title">Edit Product</h1>
           <p className="body-text" style={{ marginTop: '2px' }}>
             Update catalog definition, pricing, and notification rules for this SKU.
           </p>

@@ -195,8 +195,7 @@ export default function SettingsHome() {
                 <User size={16} />
               </div>
               <div>
-                <h3 className="card-title" style={{ color: 'var(--text-primary)', textTransform: 'none', fontSize: '15px' }}>Operator Profile</h3>
-                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Active session identity</span>
+                <h3 className="card-title" style={{ color: 'var(--text-primary)', textTransform: 'none', fontSize: '15px' }}>Your Profile</h3>
               </div>
             </div>
             <Badge status="ACTIVE" />
@@ -234,7 +233,7 @@ export default function SettingsHome() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <p className="text-xs" style={{ color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-              Your session is authenticated via tenant-scoped bearer tokens with encrypted headers. Terminating your session will revoke local access.
+              You are signed in with a login token. Signing out removes it from this browser.
             </p>
           </div>
 
@@ -534,14 +533,6 @@ export default function SettingsHome() {
           <div className="flex-between">
             <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Tenant Identifier</span>
             <span className="mono text-xs" style={{ color: 'var(--text-primary)' }}>{user?.tenantId || 'DEFAULT'}</span>
-          </div>
-          <div className="flex-between">
-            <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Runtime Isolation</span>
-            <Badge status="ACTIVE">STRICT MULTI-TENANT</Badge>
-          </div>
-          <div className="flex-between">
-            <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Database Engine</span>
-            <span className="mono text-xs" style={{ color: 'var(--text-secondary)' }}>MongoDB Atlas Enterprise</span>
           </div>
         </div>
       </details>

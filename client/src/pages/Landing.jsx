@@ -60,7 +60,7 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* Hero Section - Clean, Human-Written, Restrained */}
+      {/* Hero Section */}
       <section style={{ padding: '64px 24px 48px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
         <div style={{ maxWidth: '780px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <h1 style={{ fontSize: 'clamp(32px, 4.5vw, 48px)', fontWeight: '700', letterSpacing: '-0.03em', lineHeight: '1.2', color: 'var(--text-primary)', marginBottom: '16px' }}>
@@ -220,7 +220,7 @@ export default function Landing() {
           <div style={{ textAlign: 'center', marginBottom: '48px' }}>
             <span className="badge badge-neutral" style={{ marginBottom: '8px' }}>SYSTEM CAPABILITIES</span>
             <h2 style={{ fontSize: '26px', fontWeight: '700', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-              Built for warehouse operational discipline.
+              Built for everyday shop inventory.
             </h2>
             <p className="body-text" style={{ maxWidth: '520px', margin: '6px auto 0' }}>
               Everything your team needs to track inventory from supplier receipt to customer order.
@@ -258,7 +258,7 @@ export default function Landing() {
                 <ShoppingCart size={16} />
               </div>
               <h3 style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)', textTransform: 'none', marginBottom: '6px' }}>
-                Order Fulfillment Protection
+                Overselling Protection
               </h3>
               <p className="body-text">
                 Atomic database queries guarantee stock availability before payment confirmation. Prevent overselling by locking unit allocations immediately.
@@ -273,7 +273,7 @@ export default function Landing() {
                 Immutable Movement Audit Trail
               </h3>
               <p className="body-text">
-                Every stock change—from purchase receipts to order reservations, sales, and releases—records an unalterable movement log with timestamps.
+                Every stock change—from purchase receipts to order reservations, sales, and releases—is recorded in a timestamped movement log.
               </p>
             </div>
 
@@ -285,7 +285,7 @@ export default function Landing() {
                 Safety Stock Alerts
               </h3>
               <p className="body-text">
-                Configurable low-stock thresholds flag items requiring urgent replenishment before bays run dry. Proactively prevent revenue loss from stockouts.
+                Set low-stock thresholds to flag items before they run out and avoid missed sales.
               </p>
             </div>
 
@@ -294,10 +294,10 @@ export default function Landing() {
                 <BarChart3 size={16} />
               </div>
               <h3 style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)', textTransform: 'none', marginBottom: '6px' }}>
-                Turnover Velocity & Reports
+                Sales & Stock Reports
               </h3>
               <p className="body-text">
-                Analyze fast-moving vs slow-moving inventory, gross revenue, and top-performing SKUs inside a clear business intelligence view.
+                See your revenue, order counts, and best-selling products.
               </p>
             </div>
 
@@ -312,7 +312,7 @@ export default function Landing() {
           <div style={{ textAlign: 'center', marginBottom: '48px' }}>
             <span className="badge badge-info" style={{ marginBottom: '8px' }}>WORKFLOW</span>
             <h2 style={{ fontSize: '26px', fontWeight: '700', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-              How StockFlow runs your warehouse
+              How StockFlow works
             </h2>
           </div>
 
@@ -350,7 +350,7 @@ export default function Landing() {
                 <h3 style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)', textTransform: 'none' }}>Fulfill & Audit</h3>
               </div>
               <p className="body-text">
-                Process customer sales seamlessly. Follow allocation changes and inspect the complete movement history for each item.
+                Process customer sales easily. Follow stock allocation changes and inspect the complete movement history for each item.
               </p>
             </div>
 
@@ -365,7 +365,7 @@ export default function Landing() {
             Ready to organize your inventory?
           </h2>
           <p className="body-text" style={{ marginBottom: '24px' }}>
-            Create an enterprise workspace in seconds and take control of your stock.
+            Create a shop workspace in seconds and take control of your stock.
           </p>
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
             <Link to="/register" className="btn btn-primary" style={{ height: '38px', padding: '0 20px' }}>
@@ -390,10 +390,6 @@ export default function Landing() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '11.5px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--accent-primary)', display: 'inline-block' }} />
-              <span style={{ color: 'var(--text-muted)' }}>Operational</span>
-            </div>
             <span>&copy; {new Date().getFullYear()} StockFlow. All rights reserved.</span>
           </div>
         </div>

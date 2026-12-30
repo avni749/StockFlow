@@ -15,7 +15,6 @@ import {
   Menu,
   X,
   Search,
-  Bell,
   ChevronRight,
   ShieldCheck,
   UserCheck
@@ -201,7 +200,7 @@ export default function DashboardLayout() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontWeight: '700', fontSize: '15px', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>StockFlow</span>
-                <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Enterprise</span>
+                <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Workspace</span>
               </div>
             </div>
           )}
@@ -418,9 +417,7 @@ export default function DashboardLayout() {
             </div>
           </div>
 
-          {/* Right: Search, Notifications & Context */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            {/* Search Input */}
             <form onSubmit={handleGlobalSearch} className="search-box topbar-search" style={{ width: '260px' }}>
               <Search size={15} />
               <input
@@ -433,47 +430,7 @@ export default function DashboardLayout() {
               />
             </form>
 
-            {/* Theme Toggle */}
             <ThemeToggle />
-
-            {/* Notification Bell */}
-            <button 
-              className="btn-icon" 
-              style={{ position: 'relative' }}
-              title="System Alerts"
-            >
-              <Bell size={16} />
-              <span style={{
-                position: 'absolute',
-                top: '7px',
-                right: '7px',
-                width: '6px',
-                height: '6px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--copper-primary)'
-              }} />
-            </button>
-
-            {/* User status badge */}
-            <div className="topbar-status-badge" style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '4px 10px',
-              borderRadius: '20px',
-              backgroundColor: 'var(--bg-surface-secondary)',
-              border: '1px solid var(--border-color)',
-              fontSize: '12px',
-              color: 'var(--text-secondary)'
-            }}>
-              <span style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--success)'
-              }} />
-              <span>Online</span>
-            </div>
           </div>
         </header>
 

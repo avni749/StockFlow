@@ -83,7 +83,7 @@ export default function ProductCreate() {
       <div>
         <h1 className="page-title">Create New Product</h1>
         <p className="body-text" style={{ marginTop: '2px' }}>
-          Define a new catalog SKU, pricing rules, and stock threshold specifications.
+          Add a new product SKU, price, and low-stock threshold.
         </p>
       </div>
 
@@ -181,7 +181,7 @@ export default function ProductCreate() {
               <label className="form-label">Description</label>
               <textarea
                 name="description"
-                placeholder="Detailed specifications, storage notes, or vendor details..."
+                placeholder="Product details, storage notes, or supplier info..."
                 value={formData.description}
                 onChange={handleChange}
                 rows={3}
@@ -230,7 +230,7 @@ export default function ProductCreate() {
             }}>
               <Info size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0, marginTop: '2px' }} />
               <div className="text-xs" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                Stock levels are managed via Purchases and Inventory adjustments. Creating a product defines the catalog SKU specification.
+                Stock levels are updated through Purchases and Customer Orders. Creating a product sets up its catalog details.
               </div>
             </div>
           </div>

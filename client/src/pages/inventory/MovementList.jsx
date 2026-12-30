@@ -83,7 +83,7 @@ export default function MovementList() {
         <div>
           <h1 className="page-title">Stock Movements Audit</h1>
           <p className="body-text" style={{ marginTop: '2px' }}>
-            Immutable ledger tracking warehouse inflows, allocations, orders, and adjustments.
+            Movement log tracking purchase receipts, reservations, sales, and released stock.
           </p>
         </div>
 

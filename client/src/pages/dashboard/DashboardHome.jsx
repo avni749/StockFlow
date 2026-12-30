@@ -116,7 +116,7 @@ export default function DashboardHome() {
         <div>
           <h1 className="page-title">{getGreeting()}, {user?.name ? user.name.split(' ')[0] : 'Operator'}.</h1>
           <p className="body-text" style={{ marginTop: '2px' }}>
-            Current inventory velocity and order pipeline overview.
+            Current stock levels and order overview.
           </p>
         </div>
 

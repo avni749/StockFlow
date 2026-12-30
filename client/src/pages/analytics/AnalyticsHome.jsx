@@ -114,7 +114,7 @@ export default function AnalyticsHome() {
       {/* Header with Date Filter */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 className="page-title">Operational Analytics</h1>
+          <h1 className="page-title">Sales & Stock Analytics</h1>
           <p className="body-text" style={{ marginTop: '2px' }}>
             Confirmed commercial revenue, fulfillment throughput, and warehouse inventory distribution.
           </p>

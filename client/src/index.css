@@ -1,7 +1,7 @@
 :root {
   /* ==========================================================================
-     StockFlow Design System - Enterprise SaaS Palette
-     Section D Design Tokens: Dark Theme (Default)
+     StockFlow Design System - Color Palette
+     Design Tokens: Dark Theme (Default)
      Deep Teal Palette + Burnished Copper Primary
      ========================================================================== */
   --bg-primary: #0B171D;
@@ -56,7 +56,7 @@
 
 [data-theme="light"] {
   /* ==========================================================================
-     Section D Design Tokens: Light Theme (Warm Ivory & White)
+     Design Tokens: Light Theme (Warm Ivory & White)
      No cold slate/gray
      ========================================================================== */
   --bg-primary: #F7F5F0;
@@ -527,7 +527,7 @@ textarea.form-control {
 }
 
 /* ==========================================================================
-   Tables - Clean Enterprise Grid
+   Tables
    ========================================================================== */
 .table-container {
   background-color: var(--bg-card);
