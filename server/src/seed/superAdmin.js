@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const { ROLES } = require('../constants');
+const normalizeEmail = require('../utils/normalizeEmail');
 require('dotenv').config();
 
 const seedSuperAdmin = async () => {
@@ -20,7 +21,7 @@ const seedSuperAdmin = async () => {
 
     await User.create({
       name: SUPER_ADMIN_NAME,
-      email: SUPER_ADMIN_EMAIL,
+      email: normalizeEmail(SUPER_ADMIN_EMAIL),
       password: SUPER_ADMIN_PASSWORD,
       role: ROLES.SUPER_ADMIN,
       tenantId: null

@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const { ROLES } = require('../constants');
+const normalizeEmail = require('../utils/normalizeEmail');
 
 const mapUser = (u) => ({
   id: u._id,
@@ -42,15 +43,17 @@ const createStaff = async (req, res, next) => {
       throw new Error('Password must be at least 8 characters');
     }
 
-    const userExists = await User.findOne({ email });
+    const normalizedEmail = normalizeEmail(email);
+    const userExists = await User.findOne({ email: normalizedEmail })
+      .collation({ locale: 'en', strength: 2 });
     if (userExists) {
       res.status(400);
       throw new Error('Email already registered');
     }
 
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password,
       role: ROLES.STAFF,
       tenantId: req.user.tenantId,
@@ -97,15 +100,16 @@ const updateStaff = async (req, res, next) => {
         res.status(400);
         throw new Error('Email must be a non-empty string');
       }
-      const trimmedEmail = email.trim();
-      if (trimmedEmail !== user.email) {
-        const emailTaken = await User.findOne({ email: trimmedEmail });
-        if (emailTaken) {
-          res.status(400);
-          throw new Error('Email already taken');
-        }
+      const normalizedEmail = normalizeEmail(email);
+      const emailTaken = await User.findOne({
+        _id: { $ne: user._id },
+        email: normalizedEmail,
+      }).collation({ locale: 'en', strength: 2 });
+      if (emailTaken) {
+        res.status(400);
+        throw new Error('Email already taken');
       }
-      user.email = trimmedEmail;
+      user.email = normalizedEmail;
     }
 
     await user.save();

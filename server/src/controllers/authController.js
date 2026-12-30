@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const Tenant = require('../models/Tenant');
 const User = require('../models/User');
 const { ROLES } = require('../constants');
+const normalizeEmail = require('../utils/normalizeEmail');
 
 const RESERVED_SLUGS = new Set([
   'login',
@@ -73,7 +74,10 @@ const registerBusiness = async (req, res, next) => {
         throw err;
       }
 
-      const userExists = await User.findOne({ email: email.trim() }).session(session);
+      const normalizedEmail = normalizeEmail(email);
+      const userExists = await User.findOne({ email: normalizedEmail })
+        .collation({ locale: 'en', strength: 2 })
+        .session(session);
       if (userExists) {
         const err = new Error('Email already registered');
         err.statusCode = 400;
@@ -88,7 +92,7 @@ const registerBusiness = async (req, res, next) => {
       const [user] = await User.create(
         [{
           name: name.trim(),
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           role: ROLES.BUSINESS_ADMIN,
           tenantId: tenant._id,
@@ -133,7 +137,13 @@ const login = async (req, res, next) => {
       throw new Error('Please provide email and password');
     }
 
-    const user = await User.findOne({ email: email.trim() }).select('+password');
+    const trimmedEmail = email.trim();
+    const normalizedEmail = normalizeEmail(email);
+
+    let user = await User.findOne({ email: trimmedEmail }).select('+password');
+    if (!user && normalizedEmail !== trimmedEmail) {
+      user = await User.findOne({ email: normalizedEmail }).select('+password');
+    }
     if (!user) {
       res.status(401);
       throw new Error('Invalid email or password');
